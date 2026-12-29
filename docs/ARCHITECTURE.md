@@ -10,4 +10,12 @@
 
 **Rendering.** Frames are drawn on demand; an idle view costs nothing. While something moves, the pixel ratio follows the measured frame time, and the resting view is redrawn at full resolution. Hidden mechanisms (closed bonnet, trimmed door, closed load floor) are skipped. Materials are shared by name; translucent, X-ray and technical variants are cached. Selection outlines use a mask pass that only runs when something is outlined.
 
+**Materials.** Three things come from Blender and one from the browser.
+1. `scripts/blender/textures.py` bakes surface relief: noise surfaces as shader nodes, cloth, felt and tyres as geometry. Relief is in metres and model UVs are metric, so everything appears at its real size. Very shallow relief (clear coat, brushing) is stored amplified, because 8 bits would turn it into steps.
+2. `scripts/blender/ao.py` bakes ambient occlusion with Cycles into the vertex attribute `_AO`. Removable layers are baked separately: the bare door is not dark where its trim used to be.
+3. `lib/core.py` turns inside-out bodies the right way round and picks the texture projection per triangle.
+4. `engine/materials/shading.ts` adds to three's physical shader: the baked occlusion, metallic paint whose colour changes with the viewing angle, and glass whose reflections stay at full strength although the pane is clear.
+
+Colours are linear reflectances in `engine/materials/library.ts`. A new material needs one line there; a unit test fails if a model uses an unknown one.
+
 **Adding a vehicle.** Create a folder below `src/vehicles` with the same exports as `audi/a4-b6/index.ts`. The engine and the interface currently import that index directly (`grep -rn "vehicles/audi" src` lists 15 files outside the data folder). A second vehicle therefore also needs a small registry that these files read instead of the fixed import. The mechanism code in `engine/assembly/kinematics.ts` is specific to a dual-rail cable regulator.

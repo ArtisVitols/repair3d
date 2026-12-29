@@ -62,6 +62,6 @@ test('search, tree and part actions work', async ({ app }) => {
 test('settings change lighting, lamp, paint and quality', async ({ app }) => {
   await app.getByRole('button', { name: 'Settings' }).click()
   for (const l of ['workshop', 'inspection', 'studio']) { await app.getByLabel('Lighting').selectOption(l); await shot(app, `light-${l}`) }
-  await app.getByLabel('Inspection lamp').check(); await app.getByRole('button', { name: 'Deep blue' }).click(); await app.getByLabel('Quality').selectOption('low'); await app.getByLabel('Performance figures').check()
+  await app.getByLabel('Inspection lamp').check(); await app.getByRole('button', { name: 'Moro Blue' }).click(); await app.getByLabel('Quality').selectOption('low'); await app.getByLabel('Performance figures').check()
   await expect(app.getByTestId('perf')).toContainText('draw calls')
 })

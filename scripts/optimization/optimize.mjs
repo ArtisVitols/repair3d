@@ -13,7 +13,7 @@ doc.setLogger(new Logger(Logger.Verbosity.ERROR))
 const before = new Map(doc.getRoot().listNodes().map((n) => [n.getName(), n.getTranslation().join()]))
 const round = (a, q) => { if (a) { const s = a.getArray(); for (let i = 0; i < s.length; i++) s[i] = Math.round(s[i] * q) / q } }
 for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) { round(p.getAttribute('POSITION'), 32768); round(p.getAttribute('TEXCOORD_0'), 4096) }
-await doc.transform(weld(), reorder({ encoder: MeshoptEncoder }), quantize({ pattern: /^NORMAL$/, quantizeNormal: 10 }))
+await doc.transform(weld(), reorder({ encoder: MeshoptEncoder }), quantize({ pattern: /^NORMAL$/, quantizeNormal: 12 }))
 for (const n of doc.getRoot().listNodes()) if (before.get(n.getName()) !== n.getTranslation().join()) throw new Error(`pivot moved: ${n.getName()}`)
 doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE })
 await io.write(dst, doc)

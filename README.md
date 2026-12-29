@@ -23,7 +23,7 @@ npm run dev        # http://localhost:5173
 | `npm run preview` | Serve the production build |
 | `npm run test` | Unit tests |
 | `npx playwright install chromium`, then `npm run build && npm run test:e2e` | Browser tests; screenshots go to `test-results/screens/` |
-| `npm run assets` | Rebuild the 3D models. Needs Blender 5 and Python with NumPy. The finished models are included, so this is optional. |
+| `npm run assets` | Rebuild models, baked shading and surface textures. Needs Blender 5 and Python with NumPy and Pillow. The finished models are included, so this is optional. |
 
 ## Using it
 

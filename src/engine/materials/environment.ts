@@ -37,6 +37,16 @@ const SETUPS: Record<LightingId, Setup> = {
   },
 }
 
+/** Diffuser cloth is brightest in the middle and falls off to its frame; tubes are even along their length. */
+function softbox(color: THREE.Color, tube: boolean) {
+  return new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, uniforms: { c: { value: color }, k: { value: tube ? 0.15 : 0.62 } },
+    vertexShader: 'varying vec2 u; void main(){ u = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform vec3 c; uniform float k; varying vec2 u; void main(){ vec2 e = smoothstep(vec2(1.), vec2(.82), abs(u)); gl_FragColor = vec4(c * mix(1., 1.35 * exp(-1.3 * dot(u, u)), k) * e.x * e.y, e.x * e.y); }',
+    transparent: true, depthWrite: false,
+  })
+}
+
 export function buildEnvironment(renderer: THREE.WebGLRenderer, id: LightingId): THREE.Texture {
   const s = SETUPS[id]
   const scene = new THREE.Scene()
@@ -46,8 +56,7 @@ export function buildEnvironment(renderer: THREE.WebGLRenderer, id: LightingId):
   floor.position.y = -0.6
   scene.add(floor)
   for (const p of s.panels) {
-    const c = new THREE.Color(p.color ?? '#ffffff').multiplyScalar(p.i)
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(...p.size), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }))
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(...p.size), softbox(new THREE.Color(p.color ?? '#ffffff').multiplyScalar(p.i), id === 'workshop'))
     m.position.set(...p.pos)
     if (p.pos[0] === 0 && p.pos[2] === 0) m.rotation.x = Math.PI / 2
     else if (Math.abs(p.pos[1]) > 5) m.rotation.x = Math.PI / 2
@@ -55,7 +64,7 @@ export function buildEnvironment(renderer: THREE.WebGLRenderer, id: LightingId):
     scene.add(m)
   }
   const pm = new THREE.PMREMGenerator(renderer)
-  const rt = pm.fromScene(scene, 0.012, 0.1, 40)
+  const rt = pm.fromScene(scene, 0.01, 0.1, 40, { size: 512 })
   pm.dispose()
   scene.traverse((o) => {
     if (o instanceof THREE.Mesh) {

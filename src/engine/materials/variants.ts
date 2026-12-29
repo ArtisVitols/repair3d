@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { LayerId } from '../../types'
 import { getMaterial, materialLibrary } from './library'
+import { applyShading, type ShadingKind } from './shading'
 
 export type SurfaceStyle = 'normal' | 'xray' | 'technical'
 
@@ -33,6 +34,7 @@ export function resolveMaterial(name: string, style: SurfaceStyle, opacity: numb
     m = new THREE.MeshStandardMaterial({ color: LAYER_COLOR[layer], roughness: 0.85, metalness: 0, side: THREE.DoubleSide, transparent: layer === 'glass' || step < 1, opacity: layer === 'glass' ? 0.3 * step : step, depthWrite: !(layer === 'glass' || step < 1), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })
   } else {
     const c = getMaterial(name).clone()
+    applyShading(c, c.userData.shading as ShadingKind)      // clone() leaves shader hooks behind
     c.transparent = true
     c.opacity = c.opacity * step
     c.depthWrite = false
@@ -52,7 +54,6 @@ export function setClipping(p: THREE.Plane[] | null) {
 
 /** Paint tint also applies to the translucent copies. */
 export function refreshPaintVariants() {
-  const src = getMaterial('paint')
-  for (const [k, m] of cache) if (k.startsWith('paint|')) { const c = m as THREE.MeshStandardMaterial; c.color.copy(src.color); c.metalness = src.metalness; c.roughness = src.roughness }
+  for (const [k, m] of cache) if (/^paint(_shell)?\|/.test(k)) { const src = getMaterial(k.split('|')[0]), c = m as THREE.MeshStandardMaterial; c.color.copy(src.color); c.metalness = src.metalness; c.roughness = src.roughness }
 }
 export function disposeVariants() { for (const m of cache.values()) m.dispose(); cache.clear() }

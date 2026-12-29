@@ -61,10 +61,27 @@ def frame_to(d, up=(0, 0, 1)):
     if abs(d @ u) > .95: u = A([1., 0, 0]) if abs(d[0]) < .9 else A([0, 1., 0])
     x = np.cross(u, d); x /= np.linalg.norm(x); return np.stack([x, np.cross(d, x), d], 1)
 
-def box_uv(P, N):
-    a = np.abs(N).argmax(1); U = np.empty((len(P), 2))
+def box_uv(P, N): return np.full((len(P), 2), np.nan)      # placeholder: resolved by `box_map` when the scene is written
+
+def box_map(P, N, U, I):
+    """Metric box projection chosen per TRIANGLE.  Vertices on the line where the projection changes are doubled;
+    interpolating between two projections across a face would smear the texture and its tangent frame."""
+    f = np.isnan(U[I]).any((1, 2)); ax = np.abs(N[I].sum(1)).argmax(1); ax[~f] = 3; key, inv = np.unique(np.stack([I.ravel(), np.repeat(ax, 3)], 1), axis=0, return_inverse=True); v, a = key.T; P, N, U = P[v], N[v], U[v].copy()
     for k, (i, j) in enumerate(((1, 2), (0, 2), (0, 1))): s = a == k; U[s] = P[s][:, (i, j)]
-    return U
+    return P, N, U, inv.reshape(-1, 3)
+
+def outward(P, N, I):
+    """Turn closed bodies inside out where their normals point inwards (a profile revolved the wrong way round)."""
+    W = np.unique(np.round(P * 1e5).astype(int), axis=0, return_inverse=True)[1].ravel(); J = W[I]; L = np.arange(W.max() + 1)
+    while True:
+        m = L[J].min(1); M = L.copy(); np.minimum.at(M, J.ravel(), np.repeat(m, 3)); M = M[M]
+        if (M == L).all(): break
+        L = M
+    isl = L[J[:, 0]]; E = np.sort(np.concatenate([J[:, :2], J[:, 1:], J[:, ::2]]), 1); _, e, c = np.unique(E, axis=0, return_inverse=True, return_counts=True); op = (c[e.ravel()] == 1).reshape(3, -1).sum(0)
+    k = np.unique(isl, return_inverse=True)[1].ravel(); n = np.bincount(k); cen = np.stack([np.bincount(k, P[I].mean(1)[:, q]) / n for q in range(3)], 1)[k]; T = P[I] - cen[:, None]; vol = np.bincount(k, np.einsum('ij,ij->i', T[:, 0], np.cross(T[:, 1], T[:, 2])))
+    bad = ((vol < 0) & (np.bincount(k, op) < .06 * n * 3))[k]
+    if not bad.any(): return N, I, 0
+    I = I.copy(); I[bad] = I[bad][:, ::-1]; N = N.copy(); v = np.unique(I[bad]); N[v] *= -1; return N, I, len(np.unique(k[bad]))
 
 def raw(mat, P, N, I, UV=None):
     P = A(P, float); N = A(N, float); N = N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-12)
@@ -327,7 +344,7 @@ class Scene:
         assert name not in self.nodes, name
         self.nodes[name] = dict(part=part.merged() if part else None, parent=parent, pivot=A(pivot, float), extras=extras); self.order.append(name); return name
     def write(self, path):
-        cv = lambda p: np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1); buf = bytearray(); bv, acc, meshes, nodes, mats = [], [], [], [], []; idx = {n: i for i, n in enumerate(self.order)}; tris = 0
+        cv = lambda p: np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1); buf = bytearray(); bv, acc, meshes, nodes, mats = [], [], [], [], []; idx = {n: i for i, n in enumerate(self.order)}; tris = 0; turned = 0
         def push(a, target, ctype, typ, mm=False):
             while len(buf) % 4: buf.append(0)
             b = a.tobytes(); bv.append(dict(buffer=0, byteOffset=len(buf), byteLength=len(b), target=target)); buf.extend(b)
@@ -342,6 +359,7 @@ class Scene:
                 prims = []
                 for m, P, N, U, I in nd['part'].g:
                     if not len(I): continue
+                    N, I, q = outward(P, N, I); turned += q; P, N, U, I = box_map(P, N, U, I)
                     if m not in mats: mats.append(m)
                     assert np.isfinite(P).all(), n
                     tris += len(I); q = A(I, np.uint32).reshape(-1, 1)
@@ -355,7 +373,7 @@ class Scene:
         j = json.dumps(js, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
         with open(path, 'wb') as f:
             f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(buf))); f.write(struct.pack('<II', len(j), 0x4E4F534A) + j); f.write(struct.pack('<II', len(buf), 0x004E4942) + bytes(buf))
-        print(f'WROTE {path} nodes={len(nodes)} prims={sum(len(m["primitives"]) for m in meshes)} tris={tris} MB={len(buf)/1e6:.1f}', flush=True)
+        print(f'WROTE {path} nodes={len(nodes)} prims={sum(len(m["primitives"]) for m in meshes)} tris={tris} turned={turned} MB={len(buf)/1e6:.1f}', flush=True)
 
 # ---------------------------------------------------------------- shared shaping helpers
 def split(part, pred, mat, only=None):

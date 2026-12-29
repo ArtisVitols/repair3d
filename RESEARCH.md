@@ -51,6 +51,17 @@ Conflicts and gaps:
 | Trim clips, tension springs, wiring runs, cable routing, broken cable | Illustrative |
 | Interior, engine bay, underbody, wheel design | Representative |
 
+## Materials
+
+| Property | Basis |
+| --- | --- |
+| Reflectance of aluminium, chromium, iron, stainless steel, zinc and copper; tyre rubber; refractive index of glass and polycarbonate | Published values from [PhysicallyBased](https://physicallybased.info/), released under [CC0 1.0](https://github.com/AntonPalmqvist/physically-based-api). Lacquered, oxidised or plated parts use a reduced value, estimated |
+| Paint names and codes: Light Silver LY7W, Dolphin Gray LX7Z, Ebony LZ9W, Moro Blue LZ5J, Garnet Red LZ3F, Cambridge Green LZ6E | [Touch-up paint list for the 2004 A4](https://www.automotivetouchup.com/touch-up-paint/audi/2004/a4). A retailer's list; it does not say which colours the Avant was sold in |
+| Paint tints on screen | Estimated by eye. No colour measurement was available |
+| Grain, weave, felt, casting and zinc textures | Original work, modelled at true scale and baked in Blender. Yarn width, grain size and relief depth are estimated |
+| Tyre size on the sidewall (195/65 R15) | Vehicle data above. Tread pattern is generic, no maker is shown |
+| Colours of cabin trim and plastics | Estimated from photographs |
+
 ## Models considered but not used
 
 - CGTrader listings: the pages only returned a bot check, so neither licence nor content could be confirmed.

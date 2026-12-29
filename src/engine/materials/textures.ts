@@ -1,73 +1,47 @@
 import * as THREE from 'three'
 
-/** Small procedural, licence-free detail textures. UVs in the asset pipeline are metric (1 unit = 1 m). */
-type HeightFn = (x: number, y: number, n: number) => number
+/**
+ * Surface detail baked in Blender by scripts/blender/textures.py. `tile` is the real size of one repeat in metres;
+ * model UVs are metric, so grain, weave and casting texture appear at their true scale.
+ * Only the paint flakes are enlarged (three times), as real ones are far smaller than a pixel.
+ */
+export const SURFACES = {
+  grain: 0.036, leather: 0.03, moulded: 0.02, cast: 0.045, spangle: 0.1, brushed: 0.04, foam: 0.045, flake: 0.09, peel: 0.16,
+  cloth: 0.0208, cloth_flat: 0.0192, carpet: 0.03, headliner: 0.024, prism: 0.032, sidewall: 1, tread: 1,
+} as const
+/** Slopes stored amplified by the bake (`gain` in textures.py); divided out through normalScale. */
+export const SHALLOW: Partial<Record<SurfaceName, number>> = { peel: 60, brushed: 10 }
+export type SurfaceName = keyof typeof SURFACES
+export interface Surface { normal: THREE.Texture; orm: THREE.Texture }
 
-function rand(seed: number) {
-  let s = seed
-  return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646
-}
+const cache = new Map<SurfaceName, Surface>()
+const FLAT = new Uint8Array([128, 128, 255, 255]), WHITE = new Uint8Array([255, 255, 255, 255])
+let pending: Promise<unknown>[] = []
 
-function normalFromHeight(n: number, height: HeightFn, strength: number, repeatPerMetre: number) {
-  const h = new Float32Array(n * n)
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) h[y * n + x] = height(x, y, n)
-  const d = new Uint8Array(n * n * 4)
-  const at = (x: number, y: number) => h[((y + n) % n) * n + ((x + n) % n)]
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const dx = (at(x - 1, y) - at(x + 1, y)) * strength
-      const dy = (at(x, y - 1) - at(x, y + 1)) * strength
-      const l = Math.hypot(dx, dy, 1)
-      const i = (y * n + x) * 4
-      d[i] = (dx / l) * 127 + 128
-      d[i + 1] = (dy / l) * 127 + 128
-      d[i + 2] = (1 / l) * 127 + 128
-      d[i + 3] = 255
-    }
-  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat)
+/** The texture works at once with a neutral pixel and gets its image when the download is complete. */
+function load(file: string, repeat: number, neutral: Uint8Array): THREE.Texture {
+  const t = new THREE.Texture()
+  t.image = neutralImage(neutral)
   t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.magFilter = THREE.LinearFilter
-  t.minFilter = THREE.LinearMipmapLinearFilter
-  t.generateMipmaps = true
+  t.repeat.setScalar(repeat)
   t.anisotropy = 4
-  t.repeat.setScalar(repeatPerMetre)
+  t.colorSpace = THREE.NoColorSpace
   t.needsUpdate = true
+  if (typeof document === 'undefined') return t
+  pending.push(new THREE.ImageLoader().loadAsync(`${import.meta.env.BASE_URL}textures/${file}.jpg`).then((img) => { t.dispose(); t.image = img; t.needsUpdate = true }, () => console.warn(`[textures] ${file} is missing; the surface stays smooth`)))
   return t
 }
-
-/** Smooth tileable value noise. */
-function noise(n: number, cells: number, seed: number) {
-  const r = rand(seed)
-  const g = Array.from({ length: cells * cells }, r)
-  return (x: number, y: number) => {
-    const u = (x / n) * cells, v = (y / n) * cells
-    const i = Math.floor(u), j = Math.floor(v)
-    const f = (t: number) => t * t * (3 - 2 * t)
-    const a = f(u - i), b = f(v - j)
-    const p = (k: number, l: number) => g[((l + cells) % cells) * cells + ((k + cells) % cells)]
-    return (p(i, j) * (1 - a) + p(i + 1, j) * a) * (1 - b) + (p(i, j + 1) * (1 - a) + p(i + 1, j + 1) * a) * b
-  }
+function neutralImage(px: Uint8Array): HTMLCanvasElement | { data: Uint8Array; width: number; height: number } {
+  if (typeof document === 'undefined') return { data: px, width: 1, height: 1 }
+  const c = document.createElement('canvas'); c.width = c.height = 1
+  const g = c.getContext('2d')!; g.fillStyle = `rgb(${px[0]},${px[1]},${px[2]})`; g.fillRect(0, 0, 1, 1)
+  return c
 }
 
-let cache: ReturnType<typeof create> | null = null
-function create() {
-  const N = 128
-  const n1 = noise(N, 32, 11), n2 = noise(N, 64, 23)
-  const flakes = rand(5)
-  const fl = Array.from({ length: N * N }, flakes)
-  return {
-    /** leather-like grain on soft-touch trim */
-    grain: normalFromHeight(N, (x, y) => n1(x, y) * 0.7 + n2(x, y) * 0.5, 1.5, 22),
-    /** woven seat cloth */
-    fabric: normalFromHeight(N, (x, y, n) => Math.sin((x / n) * Math.PI * 32) * Math.sin((y / n) * Math.PI * 32) * 0.5 + n2(x, y) * 0.35, 1.3, 16),
-    /** needle-felt carpet */
-    carpet: normalFromHeight(N, (x, y) => n2(x, y), 3, 14),
-    /** orange-peel free metallic flake sparkle */
-    flake: normalFromHeight(N, (x, y, n) => fl[y * n + x], 0.18, 60),
-    /** closed-cell foam moisture barrier */
-    foam: normalFromHeight(N, (x, y) => n1(x, y), 1.2, 10),
-    /** faint sheet-metal undulation */
-    galv: normalFromHeight(N, (x, y) => noise(N, 12, 7)(x, y), 0.35, 5),
-  }
+export function surface(name: SurfaceName): Surface {
+  let s = cache.get(name)
+  if (!s) { const r = 1 / SURFACES[name]; s = { normal: load(`${name}_n`, r, FLAT), orm: load(`${name}_o`, r, WHITE) }; cache.set(name, s) }
+  return s
 }
-export const textures = () => (cache ??= create())
+/** Resolves when every texture requested so far has arrived (or failed). */
+export const texturesReady = () => { const p = pending; pending = []; return Promise.all(p) }

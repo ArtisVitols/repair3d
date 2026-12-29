@@ -291,7 +291,8 @@ def rear_lamp(R3):
         return ch.to3(np.concatenate(r))
     for z0, z1, m in ((.50, .676, 'lamp_red'), (.676, .772, 'lamp_clear'), (.772, 1., 'lamp_red')): p += panel(m, cut(z0, z1), 'tail', gap=.0012 if m == 'lamp_clear' else .0018, depth=.02, h=.022)
     ch = Chart('tail'); q = offset2(ch.to2(lp), .005); V, T = triangulate(q, h=.03); P = ch.to3(V, -.024); p += raw('lamp_housing', P, normal(P), T)
-    return p
+    unroll = lambda P: np.stack([np.arctan2(P[:, 1], P[:, 0] - 1.25), P[:, 2]], 1)      # optics run round the corner without a seam
+    return Part([(m, P, N, unroll(P) if m.startswith('lamp_') else U, I) for m, P, N, U, I in p.g])
 
 def bumper_rear(R3):
     s = R3['bump_side']; ch = Chart('tail'); zs = .425; k = int(np.argmin(np.abs(s[:, 2] - zs))); v = lambda a, b: on_rear(resample([(0, a), (0, b)], H))
@@ -319,7 +320,9 @@ def arch_lip(cx, a0, a1):
 def wheel():
     """195/65 R15 on a 7-spoke 7Jx15 alloy.  Local origin = hub centre, +Y outboard."""
     R_, rim = .3167, .1905; w = .0975; prof = [(rim + .004, -.088), (rim + .012, -.093), (.235, -w - .003), (.275, -w), (.298, -.090), (.3105, -.074), (R_ - .001, -.060), (R_, 0), (R_ - .001, .060), (.3105, .074), (.298, .090), (.275, w), (.235, w + .003), (rim + .012, .093), (rim + .004, .088)]
-    tyre = lathe('tyre', prof, 72, (0, 0, 0), (0, 1, 0), angle=60)
+    tyre = lathe('tyre', prof, 72, (0, 0, 0), (0, 1, 0), angle=60); th = lambda P: np.tile(np.linspace(0, 1, 73), len(P) // 73)
+    (m, P, N, U, I), = tyre.g; C = P[I].mean(1); tr = (np.abs(C[:, 1]) < .078) & (np.hypot(C[:, 0], C[:, 2]) > .306)      # tread: U = pitches around, V across; sidewall: planar map of the wheel
+    tyre = Part([('tyre_tread', P, N, np.stack([th(P) * 31, P[:, 1] / .19 + .5], 1), I[tr]), ('tyre', P, N, np.stack([.5 - P[:, 0] / .66, .5 + P[:, 2] / .66], 1), I[~tr])])
     for y in (-.042, -.014, .014, .042): tyre += lathe('tyre_groove', [(R_ + .0002, y - .0042), (R_ + .0009, y - .0036), (R_ + .0009, y + .0036), (R_ + .0002, y + .0042)], 72, (0, 0, 0), (0, 1, 0))
     al = 'alloy'; r = lathe(al, [(rim + .006, .092), (rim + .008, .086), (rim + .001, .080), (rim - .006, .074), (rim - .012, .050), (rim - .022, .020), (rim - .022, -.060), (rim - .006, -.080), (rim + .008, -.092)], 72, (0, 0, 0), (0, 1, 0), angle=40) + lathe(al, [(rim - .010, .072), (rim - .002, .086), (rim + .006, .093)], 72, (0, 0, 0), (0, 1, 0))
     # spoke face: disc with seven rounded windows, dished
@@ -341,7 +344,8 @@ def wheel():
     return tyre, r
 
 def brake():
-    d = lathe('disc', [(.075, .010), (.140, .010), (.140, -.012), (.075, -.012)], 64, (0, 0, 0), (0, 1, 0)) + lathe('steel_dark', [(0, .034), (.072, .034), (.075, .031), (.075, -.004)], 40, (0, 0, 0), (0, 1, 0)); secs = []
+    d = lathe('disc', [(.075, .010), (.140, .010), (.140, -.012), (.075, -.012)], 64, (0, 0, 0), (0, 1, 0)); d = Part([(m, P, N, np.stack([np.tile(np.linspace(0, .68, 65), len(P) // 65), np.hypot(P[:, 0], P[:, 2])], 1), I) for m, P, N, U, I in d.g])      # turning marks run around the disc
+    d += lathe('steel_dark', [(0, .034), (.072, .034), (.075, .031), (.075, -.004)], 40, (0, 0, 0), (0, 1, 0)); secs = []
     for a in np.linspace(-.42, .42, 9): c, s = math.cos(a), math.sin(a); secs.append([(r * c, y, r * s) for r, y in ((.092, .030), (.142, .032), (.152, .020), (.152, -.038), (.140, -.052), (.092, -.050), (.092, -.014), (.143, -.014), (.143, .012), (.092, .012))])
     return d, loft('caliper', secs, bevel=.002)
 
@@ -363,6 +367,7 @@ def build(sc):
             if d != 'door_fl': add(d + '__window_frame', f(fm), d, q); add(d + '__glass', f(gl), d, q)
             if ax == 'f' and s == 'r': add(d + '__mirror', f(j.mi), d, q)
     ty, al = j.wheel; di, ca = j.brake
+    readable = lambda p: Part([(m, P, N, U * [-1, 1] + [1, 0] if m == 'tyre' else U, I) for m, P, N, U, I in p.g])      # lettering must not be mirrored
     for n, cx, s in (('fl', FX_, -1), ('fr', FX_, 1), ('rl', RX_, -1), ('rr', RX_, 1)):
         c = (cx, s * (.764 if cx < 0 else .763), WZ); f = (lambda p: p) if s > 0 else (lambda p: p.mirror()); put = lambda p: f(p).move(*c)
-        add('wheel_' + n, put(al), 'body', c); add('tire_' + n, put(ty), 'body', c); add('brake_disc_' + n, put(di.move(0, -.045)), 'body', c); add('brake_caliper_' + n, put((ca if cx < 0 else ca.rot('y', 180)).move(0, -.045)), 'body', c)
+        add('wheel_' + n, put(al), 'body', c); add('tire_' + n, put(ty) if s > 0 else readable(put(ty)), 'body', c); add('brake_disc_' + n, put(di.move(0, -.045)), 'body', c); add('brake_caliper_' + n, put((ca if cx < 0 else ca.rot('y', 180)).move(0, -.045)), 'body', c)

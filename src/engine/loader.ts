@@ -6,6 +6,7 @@ import { useApp } from '../stores/app'
 import { NEW, vehicle } from '../vehicles/audi/a4-b6'
 import { indexMeshes } from './assembly/visibility'
 import { getMaterial } from './materials/library'
+import { texturesReady } from './materials/textures'
 import { invalidate, rig } from './runtime'
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -22,6 +23,7 @@ let started: Promise<void> | null = null
 export function loadVehicle(): Promise<void> {
   return (started ??= (async () => {
     const set = useApp.getState().set
+    getMaterial('paint')      // starts the texture downloads alongside the models
     const mark = (k: keyof ReturnType<typeof useApp.getState>['loaded'], progress: number) => { set({ loaded: { ...useApp.getState().loaded, [k]: true }, progress }); invalidate() }
     try {
       const a = vehicle.assets
@@ -32,6 +34,7 @@ export function loadVehicle(): Promise<void> {
       rig.add(await load(a.engine)); indexMeshes(); mark('engine', 1)
       const tools = await load(a.tools)
       for (const t of [...tools.children]) toolModels.set(t.name, t)
+      await texturesReady()
       mark('tools', 1)
     } catch (e) {
       console.error('[loader]', e)

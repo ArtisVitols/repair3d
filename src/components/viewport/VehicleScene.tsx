@@ -23,17 +23,18 @@ export function VehicleScene() {
   const shadow = useMemo(() => new ContactShadow(), [])
   const lamp = useMemo(() => { const l = new SpotLight('#fff4e0', 0, 9, 0.42, 0.55, 1.4); l.position.set(0.12, 0.1, 0); l.target.position.set(0, 0, -1); return l }, [])
   const pit = useMemo(() => { const l = new DirectionalLight('#eef3ff', 0); l.position.set(-1.2, -3, 1.6); return l }, [])      // work light for the underbody
+  const work = useMemo(() => { const l = new DirectionalLight('#fbfbff', 0); l.position.set(0.5, 0.7, 0); l.target.position.set(0, 0, -1); return l }, [])      // hand lamp beside the viewer while working on the door
   const plane = useMemo(() => new Plane(new Vector3(0, 0, -1), 0.5), [])
   const shadowClock = useRef(0)
 
   useEffect(() => onInvalidate(() => invalidate()), [invalidate])
   useEffect(() => { void loadVehicle() }, [])
-  useEffect(() => { camera.add(lamp, lamp.target); scene.add(camera); return () => { camera.remove(lamp, lamp.target) } }, [camera, lamp, scene])
+  useEffect(() => { camera.add(lamp, lamp.target, work, work.target); scene.add(camera); return () => { camera.remove(lamp, lamp.target, work, work.target) } }, [camera, lamp, work, scene])
   useEffect(() => { scene.add(pit); return () => { scene.remove(pit) } }, [pit, scene])
   useEffect(() => { requestFrame() }, [size])
 
   const lighting = useApp((s) => s.lighting), paint = useApp((s) => s.paint), lampOn = useApp((s) => s.lamp)
-  useEffect(() => { const t = buildEnvironment(gl, lighting); scene.environment = t; gl.toneMappingExposure = lighting === 'inspection' ? 0.85 : lighting === 'workshop' ? 0.8 : 1; requestFrame(); return () => t.dispose() }, [gl, scene, lighting])
+  useEffect(() => { const t = buildEnvironment(gl, lighting); scene.environment = t; gl.toneMappingExposure = lighting === 'inspection' ? 1.15 : lighting === 'workshop' ? 0.8 : 1; requestFrame(); return () => t.dispose() }, [gl, scene, lighting])
   useEffect(() => { setPaint(paint); refreshPaintVariants(); requestFrame() }, [paint])
   useEffect(() => { lamp.intensity = lampOn ? 14 : 0; requestFrame() }, [lamp, lampOn])
 
@@ -89,6 +90,7 @@ export function VehicleScene() {
     getMaterial('lens_ball').emissive.set('#fff3dd'); getMaterial('lens_ball').emissiveIntensity = lit * 1.6
     getMaterial('lamp_red').emissiveIntensity = 0.35 + lit * 1.9
     applyVisibility(camera.position.y < 0.05)
+    { const a = useApp.getState(); work.intensity = a.mode === 'repair' || a.mechanism.open || a.inspection === 'exploded' ? 1.8 : 0.35 }
     pit.intensity = 5 * Math.min(1, Math.max(0, (0.15 - camera.position.y) / 0.6))      // stays in the scene at 0 so no shader has to be rebuilt
     shadowClock.current++
     if (rig.nodes.size && (!again || shadowClock.current % 6 === 0)) shadow.update(gl, scene)

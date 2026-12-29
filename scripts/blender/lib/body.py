@@ -5,16 +5,19 @@ import math
 import numpy as np
 from .core import A, pchip as _pchip, triangulate, offset2, raw, Part, seg_dist
 
-def pchip(x, y):
-    """Tabulated monotone cubic (0.25 mm table): ~6x faster than evaluating the cubic per ray step."""
-    X = np.arange(x[0] - .6, x[-1] + .6, .00025); Y = _pchip(x, y)(X); return lambda q: np.interp(q, X, Y)
+def pchip(x, y, blend=.022):
+    """Tabulated monotone cubic (0.25 mm table): ~6x faster than evaluating the cubic per ray step.
+    A monotone cubic has jumps in curvature at its knots, which glossy paint shows as wobbling reflections;
+    the table is therefore blended over `blend` metres, moving the surface by well under a millimetre."""
+    X = np.arange(x[0] - .6, x[-1] + .6, .00025); Y = _pchip(x, y)(X); n = int(3 * blend / .00025); g = np.exp(-.5 * (np.arange(-n, n + 1) * .00025 / blend) ** 2)
+    Y = np.convolve(np.concatenate([2 * Y[0] - Y[n:0:-1], Y, 2 * Y[-1] - Y[-2:-n - 2:-1]]), g / g.sum(), 'valid'); return lambda q: np.interp(q, X, Y)
 
 # --- measured from the drawing (metres) -------------------------------------
 _T = pchip([-2.30, -2.127, -2.09, -2.04, -1.917, -1.670, -1.424, -1.152, -1.078, -.72, -.363, -.25, -.128, .10, .40, .75, 1.2, 1.6, 1.80, 2.3],
            [.56, .705, .748, .783, .827, .876, .909, .934, .940, 1.132, 1.322, 1.350, 1.369, 1.386, 1.392, 1.391, 1.385, 1.377, 1.371, 1.35])
-_FX = pchip([.15, .18, .222, .265, .33, .376, .45, .512, .54, .56, .60, .70, .80], [-2.05, -2.115, -2.170, -2.205, -2.232, -2.240, -2.243, -2.238, -2.215, -2.196, -2.180, -2.135, -2.06])
+_FX = pchip([.15, .18, .222, .265, .33, .376, .45, .512, .54, .56, .60, .70, .80], [-2.05, -2.115, -2.170, -2.205, -2.232, -2.240, -2.243, -2.238, -2.215, -2.196, -2.180, -2.135, -2.06], .005)
 _RX = pchip([.15, .19, .25, .327, .40, .45, .512, .565, .585, .60, .65, .71, .86, .885, .90, .95, .993, 1.036, 1.351, 1.40],
-            [2.02, 2.12, 2.215, 2.270, 2.300, 2.311, 2.317, 2.307, 2.285, 2.268, 2.258, 2.250, 2.246, 2.252, 2.254, 2.232, 2.196, 2.142, 1.800, 1.746])
+            [2.02, 2.12, 2.215, 2.270, 2.300, 2.311, 2.317, 2.307, 2.285, 2.268, 2.258, 2.250, 2.246, 2.252, 2.254, 2.232, 2.196, 2.142, 1.800, 1.746], .005)
 _P = pchip([-2.3, -1.95, -1.62, -1.3, -.9, -.5, 0, .9, 1.3, 1.6, 1.784, 2.0, 2.35], [.70, .806, .851, .866, .868, .869, .870, .869, .866, .852, .826, .772, .66])
 _CF = pchip([0, .2, .4, .55, .65, .74, .80, .87], [0, .010, .045, .100, .168, .262, .355, .50])
 _CR = pchip([0, .2, .4, .55, .65, .72, .77, .87], [0, .010, .042, .090, .150, .225, .305, .50])

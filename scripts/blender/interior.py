@@ -6,7 +6,7 @@ from lib.lines import *
 from lib import lines as L
 from lib import doorparts as D
 
-both = lambda p: p + p.mirror(); BIW = 'paint'
+both = lambda p: p + p.mirror(); BIW = 'paint_shell'
 
 def aperture(front):
     if front: a, bot, b, t = front_shut, rounded([(-.862, .312), (-.856, .248), (.175, .259), (.183, .335)], [0, .03, .03, 0], H, closed=False), np.concatenate([b_shut, b_top[1:]]), dlo_top
@@ -128,7 +128,7 @@ def cluster():
 
 def steering():
     """4-spoke wheel. Built in local frame (axis +X toward the driver), then tilted 25 deg."""
-    q = torus('trim_soft', (0, 0, 0), (1, 0, 0), .183, .0155, 72, 14); hub = pillow('trim_soft', 0, 0, [(-.040, .055, .045, 3, 0), (-.030, .078, .066, 3.4, 0), (-.006, .085, .074, 3.4, 0), (.004, .070, .062, 3.2, 0), (.008, .030, .028, 2.4, 0)]); q += hub
+    q = torus('leather', (0, 0, 0), (1, 0, 0), .183, .0155, 72, 14); hub = pillow('trim_soft', 0, 0, [(-.040, .055, .045, 3, 0), (-.030, .078, .066, 3.4, 0), (-.006, .085, .074, 3.4, 0), (.004, .070, .062, 3.2, 0), (.008, .030, .028, 2.4, 0)]); q += hub
     for a, w in ((8, .030), (172, .030), (-52, .024), (-128, .024)): t = math.radians(a); d = A([0, math.cos(t), math.sin(t)]); q += loft('trim_soft', [[A([x0 + .010 * math.cos(b), 0, 0]) + d * s + A([0, -d[2], d[1]]) * w * k * math.sin(b) for b in np.linspace(0, 2 * math.pi, 12, endpoint=False)] for s, x0, k in ((.05, -.018, 1.1), (.11, -.015, .8), (.150, -.006, .75), (.178, .0, 1.0))], angle=60)
     for i in range(4): q += torus('chrome', (.0085, (i - 1.5) * .0165, 0), (1, 0, 0), .0102, .0014, 28, 6)
     q += lathe('trim_black', [(.030, -.20), (.045, -.18), (.050, -.05), (.040, -.045)], 28, (0, 0, 0), (1, 0, 0))
@@ -145,7 +145,7 @@ def console():
     arm = pillow('trim_soft', 0, 0, [(0, .055, .018, 4, 0), (.02, .066, .030, 4, 0), (.24, .066, .030, 4, 0), (.27, .052, .016, 4, 0)]).move(.13, 0, .560); return p + arm + box('trim_black', (.36, 0, .505), (.05, .09, .09), .01)
 
 def gear_lever():
-    c = A([-.285, 0, .478]); boot = loft('trim_insert', [[(c[0] + .012 * k + r * (1.15 * math.cos(a)), r * math.sin(a), c[2] + h) for a in np.linspace(0, 2 * math.pi, 20, endpoint=False)] for k, (r, h) in enumerate(((.062, 0), (.052, .018), (.046, .022), (.034, .045), (.030, .050), (.016, .080), (.011, .095)))], angle=80); return boot + cyl('steel', c + A([.06, 0, .08]), c + A([.075, 0, .125]), .006, 12) + lathe('trim_black', [(.010, 0), (.017, .006), (.0225, .024), (.022, .042), (.012, .054), (0, .056)], 28, c + A([.074, 0, .112]), (.12, 0, 1)) + cyl('trim_alu', c + A([.0806, 0, .1672]), c + A([.0809, 0, .169]), .012, 24)
+    c = A([-.285, 0, .478]); boot = loft('leather', [[(c[0] + .012 * k + r * (1.15 * math.cos(a)), r * math.sin(a), c[2] + h) for a in np.linspace(0, 2 * math.pi, 20, endpoint=False)] for k, (r, h) in enumerate(((.062, 0), (.052, .018), (.046, .022), (.034, .045), (.030, .050), (.016, .080), (.011, .095)))], angle=80); return boot + cyl('steel', c + A([.06, 0, .08]), c + A([.075, 0, .125]), .006, 12) + lathe('trim_black', [(.010, 0), (.017, .006), (.0225, .024), (.022, .042), (.012, .054), (0, .056)], 28, c + A([.074, 0, .112]), (.12, 0, 1)) + cyl('trim_alu', c + A([.0806, 0, .1672]), c + A([.0809, 0, .169]), .012, 24)
 
 def handbrake(): b = A([.10, .048, .478]); return tube('trim_soft', spline([b, b + A([-.08, 0, .020]), b + A([-.17, 0, .046]), b + A([-.25, 0, .062])], .012), .0145, 12) + cyl('trim_alu', b + A([-.25, 0, .062]), b + A([-.262, 0, .065]), .0085, 16, .002) + box('trim_soft', b + A([.0, 0, .0]), (.07, .036, .03), .01)
 
@@ -161,7 +161,7 @@ def cargo_shell():
     # side trims with wheel-house shape and stowage recess
     X = np.linspace(1.20, 2.135, 30); secs = []
     for x in X:
-        b = float(half(x)); ytop = min(float(halfwidth(A([x]), A([.985]))[0]) - .075, float(np.interp(x, [1.85, 2.135], [.76, .585]))); secs.append([(x, b, LZ - .01), (x, b + .012, .74), (x, b + .030, .80), (x, min(b + .10, ytop - .01), .865), (x, ytop, .930), (x, ytop + .015, .985)])
+        b = float(half(x)); ytop = min(float(halfwidth(A([x]), A([.985]))[0]) - .075, float(np.interp(x, [1.85, 2.135], [.76, .585]))); secs.append([(x, b, LZ - .01), (x, b + .012, .74), (x, b + .030, .80), (x, min(b + .10, ytop - .01), .865), (x, ytop, .930), (x, ytop + .015, .985)]); b_ = on_rear(A([(min(q[1], .60), q[2]) for q in secs[-1]]))[:, 0] - .045; secs[-1] = [(min(q[0], float(m)), *q[1:]) for q, m in zip(secs[-1], b_)]      # stay in front of the tailgate
     p += both(loft('trim_soft', secs, closed_v=False, caps=False, angle=60)); 
     # upper D-pillar trim
     p += both(loft('trim_light', [[(x, float(halfwidth(A([x]), A([z]))[0]) - .055, z) for x in (1.60 + (1.36 - z) * .93, 1.70 + (1.36 - z) * .93, 1.74 + (1.36 - z) * .93)] for z in np.linspace(.985, 1.30, 8)], closed_v=False, caps=False, angle=60))
@@ -182,7 +182,7 @@ def well():
 
 def spare():
     from exterior import wheel
-    R_ = .285; c = A([1.70, 0, LZ - .145]); p = lathe('tyre', [(.200, -.052), (.235, -.062), (.265, -.056), (.280, -.042), (R_, 0), (.280, .042), (.265, .056), (.235, .062), (.200, .052)], 56, c, (0, 0, 1), angle=60)
+    R_ = .285; c = A([1.70, 0, LZ - .145]); p = lathe('rubber', [(.200, -.052), (.235, -.062), (.265, -.056), (.280, -.042), (R_, 0), (.280, .042), (.265, .056), (.235, .062), (.200, .052)], 56, c, (0, 0, 1), angle=60)
     p += lathe('steel_dark', [(.205, .050), (.198, .040), (.180, .030), (.172, -.01), (.120, -.018), (.095, .012), (.060, .015), (.035, .012), (.030, .020), (.012, .020)], 56, c, (0, 0, 1), angle=60)
     for k in range(10): a = k * math.pi / 5; p += cyl('recess', c + A([.148 * math.cos(a), .148 * math.sin(a), -.014]), c + A([.148 * math.cos(a), .148 * math.sin(a), -.010]), .013, 14)
     return p + lathe('plastic_black', [(.045, .022), (.045, .030), (.030, .040), (.012, .052), (0, .052)], 24, c, (0, 0, 1))
