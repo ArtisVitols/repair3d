@@ -1,4 +1,5 @@
 import type { Tool } from '../../../../types'
+import { SERVICE_TOOLS } from './serviceTools'
 const t = (id: string, name: string, mesh: string | undefined, verification: Tool['verification'], size?: string, note?: string): Tool => ({ id, name, mesh, verification, size, note })
 export const TOOLS: Record<string, Tool> = Object.fromEntries([
   t('wedge', 'Plastic trim tool', 'tool_trim_wedge', 'REFERENCE_BASED'),
@@ -18,4 +19,5 @@ export const TOOLS: Record<string, Tool> = Object.fromEntries([
   t('support', 'Glass support / suction lifter', 'tool_glass_support', 'ILLUSTRATIVE'),
   t('torque', 'Torque wrench, 2–40 Nm range', undefined, 'REFERENCE_BASED'),
   t('hand', 'By hand', undefined, 'ILLUSTRATIVE'),
+  ...SERVICE_TOOLS,
 ].map((x) => [x.id, x]))

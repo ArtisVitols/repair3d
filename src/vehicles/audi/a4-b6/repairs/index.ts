@@ -3,6 +3,13 @@ import { PARTS, SPECS } from '../specifications/specs'
 import { CAM, d, doorCam, seq, warn } from './helpers'
 import { LIGHT_PROCEDURES } from './lights'
 import * as S from './segments'
+import { BRAKE_PROCEDURES } from './service/brakes'
+import { ENGINE_PROCEDURES } from './service/engine'
+import { HANDBRAKE_PROCEDURES } from './service/handbrake'
+import { STEERING_PROCEDURES } from './service/steering'
+import { SUSPENSION_PROCEDURES } from './service/suspension'
+import { TURBO_PROCEDURES } from './service/turbo'
+import { WATER_PROCEDURES } from './service/water'
 
 const NOTICE = 'Prototype. Steps marked “Reference-based” or “Illustrative” are not confirmed for this exact car. Check them against Audi service information before working on a vehicle.'
 const VIEW = { door_fl: 1 } as const
@@ -35,5 +42,5 @@ export const PROCEDURES: RepairProcedure[] = [
   { id: 'replace-motor', title: 'Replace front left window motor', summary: 'Exchange the motor on the inner sheet; frame and glass stay in place.', kind: 'repair', difficulty: 'Intermediate', verification: 'REFERENCE_BASED', notice: NOTICE, tools: ['wedge', 'phillips', 'flat', 't30', 'support', 'torque'], replacementParts: [], initial: {}, bay: 'door', group: 'door', steps: [...S.prepare('You need a matching motor with control unit and spare trim clips.', ['wedge', 'phillips', 'flat', 't30', 'support', 'torque']), S.openDoor, ...S.trimOff, S.secureGlass, ...S.motorOff, S.motorOn, ...S.trimOn, S.initialise, S.functionTest] },
   { id: 'inspect-mechanism', title: 'Inspect window regulator mechanism', summary: 'Open the door, observe the mechanism and find the fault.', kind: 'repair', difficulty: 'Basic', verification: 'REFERENCE_BASED', notice: NOTICE, tools: ['wedge', 'phillips', 'flat'], replacementParts: [], initial: {}, bay: 'door', group: 'door', steps: [...S.prepare('You need trim tools, a lamp and spare trim clips.', ['wedge', 'phillips', 'flat']), S.openDoor, ...S.trimOff, S.barrierOff, ...inspection, S.barrierOn, ...S.trimOn, S.testClose] },
   { id: 'exchange-regulator', title: 'Replace regulator assembly (door already open)', summary: 'Starts with trim, speaker and motor removed; covers only frame, glass and regulator.', kind: 'repair', difficulty: 'Advanced', verification: 'REFERENCE_BASED', notice: NOTICE, tools: ['t25', 'torx_ratchet', 'hex_ratchet', 'torque'], replacementParts: [PARTS.regulator, PARTS.valeo], initial: VIEW, bay: 'frame', replaces: ['door_fl__regulator'], group: 'door', completed: before, steps: [...S.frameOut, S.glassOff, S.regOff, S.inspectParts, S.regOn, S.glassOn, ...S.frameIn, S.motorOn] },
-  ...LIGHT_PROCEDURES,
+  ...LIGHT_PROCEDURES, ...ENGINE_PROCEDURES, ...TURBO_PROCEDURES, ...BRAKE_PROCEDURES, ...HANDBRAKE_PROCEDURES, ...SUSPENSION_PROCEDURES, ...STEERING_PROCEDURES, ...WATER_PROCEDURES,
 ]

@@ -1,4 +1,5 @@
 import type { SourceReference } from '../../../../types'
+import { SERVICE_SOURCES } from './serviceSources'
 
 const ref = 'Consulted for facts only; no text, drawing or image from this source is reproduced.'
 export const SOURCES: Record<string, SourceReference> = {
@@ -29,4 +30,5 @@ export const SOURCES: Record<string, SourceReference> = {
   ifixit_tail: { id: 'ifixit_tail', title: 'iFixit: A4 tail light bulb, 2000–2006', url: 'https://www.ifixit.com/Guide/2000+2001+2002+2003+2004+2005+2006+Audi+A4+(B6)+Tail+Light+Bulb+Replacement/88419', note: 'Tool list only. Body style not stated.', license: ref },
   cararac_fog: { id: 'cararac_fog', title: 'Cararac: fog lamp bulbs, Audi A4', url: 'https://cararac.com/fog-bulbs/audi/a4.html', note: 'Lists H11 for the A4 Avant (8E5, B6).', license: ref },
   cararac_turn: { id: 'cararac_turn', title: 'Cararac: indicator bulbs, Audi A4', url: 'https://cararac.com/indicator-bulbs/audi/a4.html', note: 'Lists PY21W and WY5W for the A4 Avant (8E5, B6).', license: ref },
+  ...SERVICE_SOURCES,
 }

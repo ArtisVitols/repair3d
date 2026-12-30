@@ -8,12 +8,13 @@ import { ClickGuard, pick } from '../../engine/interaction/picker'
 import { loadVehicle } from '../../engine/loader'
 import { buildEnvironment } from '../../engine/materials/environment'
 import { getMaterial, setPaint } from '../../engine/materials/library'
-import { refreshPaintVariants, setClipping } from '../../engine/materials/variants'
+import { isCutting, refreshPaintVariants, setClipping } from '../../engine/materials/variants'
 import { frame, invalidate as requestFrame, onInvalidate, rig, tick } from '../../engine/runtime'
 import { OutlinePass, type OutlineKind } from '../../engine/selection/outline'
 import { ContactShadow } from '../../engine/materials/contactShadow'
 import { useApp } from '../../stores/app'
 import { ASSEMBLIES, leaves, NEW } from '../../vehicles/audi/a4-b6'
+import { detail } from '../../engine/assembly/detail'
 import { quality } from './quality'
 
 /** Loads the car, advances the simulation and draws the frame. */
@@ -82,7 +83,7 @@ export function VehicleScene() {
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
     const lens = updateLens(dt)
-    const again = tick(dt)
+    const floor = frame.floor, again = tick(dt) || frame.floor !== floor      // floor and bench are placed before this callback: give them one more frame
     const cable = getMaterial('cable')
     if (cable.map) cable.map.offset.x = -frame.travel * 0.4 * cable.map.repeat.x
     const lit = frame.lights
@@ -93,12 +94,15 @@ export function VehicleScene() {
     { const a = useApp.getState(); work.intensity = a.mode === 'repair' || a.mechanism.open || a.inspection === 'exploded' ? 1.8 : 0.35 }
     pit.intensity = 5 * Math.min(1, Math.max(0, (0.15 - camera.position.y) / 0.6))      // stays in the scene at 0 so no shader has to be rebuilt
     shadowClock.current++
-    if (rig.nodes.size && (!again || shadowClock.current % 6 === 0)) shadow.update(gl, scene)
-    shadow.mesh.visible = useApp.getState().inspection !== 'section' && camera.position.y > 0
+    if (rig.nodes.size && (!again || shadowClock.current % 6 === 0)) { detail.begin(null); shadow.update(gl, scene); detail.end() }
+    shadow.mesh.visible = useApp.getState().inspection !== 'section' && camera.position.y > frame.floor
 
+    shadow.mesh.position.y = frame.floor + 0.002
+    gl.localClippingEnabled = isCutting() || useApp.getState().inspection === 'section'
+    quality.begin(gl)
     gl.info.autoReset = false
     gl.info.reset()
-    gl.render(scene, camera)
+    detail.begin(camera as PerspectiveCamera, gl.domElement.height); gl.render(scene, camera); detail.end()
     const a = useApp.getState(), sets: Record<OutlineKind, Mesh[]> = { selected: [], hovered: [], guided: [] }
     const collect = (id: string) => (ASSEMBLIES[id] ? leaves(id) : [id]).flatMap((i) => (byComponent.get(i) ?? []).filter((m) => m.visible))
     if (a.selected) sets.selected = collect(a.selected)

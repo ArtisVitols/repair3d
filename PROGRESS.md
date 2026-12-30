@@ -17,26 +17,9 @@ State on 29 December 2026.
 - Layouts for desktop, tablet and phone.
 - Unit tests and browser tests.
 
-## Known limitations
+## Known limitations and next steps
 
-- **Accuracy of the model.** It was built from a low-resolution drawing and photographs, not from a scan or CAD. It is recognisable as a B6 Avant, but no dimension may be taken from it.
-- **Door trim steps** come from a guide filmed on a 2007 car.
-- **Cable repair** shows the principle only.
-- **Simplified:** seats, dashboard, engine and underbody. The rear doors and the right front door have no internal mechanism.
-- **Cross-section** shows cut parts as hollow shells; cut faces are not filled.
-- **Lamps:** internal layout, bolt positions and the order of the rear bulbs are illustrative. Xenon headlights are not covered.
-- **Wiring** moves as rigid pieces.
-- **No separate level-of-detail models.** Hidden mechanisms are skipped and the resolution adapts instead.
-- **Browsers:** tested in Chromium on Linux only. Phone and tablet were tested as emulated screen sizes, not on real devices. Firefox and Safari are untested.
-- **Speed** was measured on an Intel HD 4400 only (see below). No dedicated GPU was available.
-- **One vehicle.** A second one needs the registry described in `docs/ARCHITECTURE.md`.
-
-## Next steps
-
-1. Check the list in `README.md` against the real car and official Audi information, then raise the status of the steps concerned.
-2. Measure the real door (rail distance, bolt positions, glass travel) and correct the door model.
-3. Test on real phones and in Firefox and Safari.
-4. Fill cut faces in the cross-section and add detail to lamps and interior.
+See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Measured speed
 

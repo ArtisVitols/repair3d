@@ -31,6 +31,8 @@ export class Seq {
   private push(a: Omit<AnimationAction, 'at'>, gap = 0.12) { this.last = this.t; this.list.push({ ...a, at: this.t }); this.t += a.duration + gap; return this }
   unscrew(targets: string[], tool: string, each = 1.9, to = 1) { return this.push({ type: 'UNSCREW', targets, tool, duration: each * targets.length, to }) }
   screw(targets: string[], tool: string, each = 1.9, to = 0, from?: number) { return this.push({ type: 'SCREW_IN', targets, tool, duration: each * targets.length, to, from }) }
+  /** Final tightening. The dial in the panel shows `nm`, which must come from a verified specification. */
+  torque(targets: string[], tool: string, nm: number, each = 1.7) { return this.push({ type: 'SCREW_IN', targets, tool, duration: each * targets.length, to: 0, torque: nm }) }
   clips(targets: string[], tool: string, each = 0.55) { return this.push({ type: 'REMOVE_CLIP', targets, tool, duration: each * targets.length }) }
   remove(id: string, duration = 2, to = 1, tool?: string) { return this.push({ type: 'REMOVE_COMPONENT', targets: [id], duration, to, tool }) }
   install(id: string, duration = 2, to = 0) { return this.push({ type: 'INSTALL_COMPONENT', targets: [id], duration, to }) }
@@ -40,12 +42,14 @@ export class Seq {
   show(targets: string[], duration = 1.6) { return this.push({ type: 'HIGHLIGHT_COMPONENT', targets, duration }) }
   tool(tool: string, target: string, duration = 2) { return this.push({ type: 'SHOW_TOOL', targets: [target], tool, duration }) }
   fade(targets: string[], opacity: number, duration = 0.5) { return this.push({ type: 'SET_TRANSPARENCY', targets, opacity, duration }) }
-  explode(target: 'door' | 'regulator', to = 1, duration = 1.6) { return this.push({ type: 'EXPLODE_ASSEMBLY', targets: [target], to, duration }) }
-  restore(target: 'door' | 'regulator', duration = 1.4) { return this.push({ type: 'RESTORE_ASSEMBLY', targets: [target], duration }) }
+  explode(target: 'door' | 'regulator' | 'system', to = 1, duration = 1.6) { return this.push({ type: 'EXPLODE_ASSEMBLY', targets: [target], to, duration }) }
+  restore(target: 'door' | 'regulator' | 'system', duration = 1.4) { return this.push({ type: 'RESTORE_ASSEMBLY', targets: [target], duration }) }
   wait(s: number) { this.t += s; return this }
   /** Start the next action together with the previous one. */
   together(offset = 0) { this.t = this.last + offset; return this }
 }
+/** View whose heights count from the workshop floor, for whole-car pictures on the lift. */
+export const ground = (id: string, name: string, position: CameraPreset['position'], target: CameraPreset['target'], fov = 34): CameraPreset => ({ ...cam(id, name, position, target, fov), ground: true })
 export const seq = () => new Seq()
 export const warn = (level: SafetyWarning['level'], text: string): SafetyWarning => ({ level, text })
 

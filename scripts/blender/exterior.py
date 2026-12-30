@@ -234,8 +234,10 @@ def cowl():
 
 def roof():
     s = on_top(spline([(-.29, .552), (-.10, .548), (.5, .543), (1.2, .519), (1.55, .496), (1.645, .480)], H)); f = on_top(spline([(-.358, 0), (-.350, .20), (-.325, .40), (-.29, .552)], H)); r = on_top(spline([(1.645, .480), (1.655, .38), (1.668, .22), (1.675, 0)], H))
-    p = full_panel(PAINT, J(f, s, r), 'top', h=.045, gap=.0022, depth=.010); p += both(strip('void', s, .02, .008)) 
-    return p
+    x0, x1, w = SRO; hole = on_top(rounded([(x1, 0), (x1, w), (x0, w), (x0, 0)], [0, .05, .05, 0], H, closed=False))
+    p = full_panel(PAINT, J(f, s, r, hole), 'top', h=.045, gap=.0022, depth=.010); p += both(strip('void', s, .02, .008)); q = on_top(rounded([(x0, 0), (x0, w), (x1, w), (x1, 0)], [0, .05, .05, 0], H, closed=False))
+    return p, full_panel(PAINT, q, 'top', h=.045, gap=-.0036, depth=0)
+SRO = (-.150, .305, .430)                                                  # sunroof opening: x0, x1, half width
 
 def roof_rail():
     """One-piece rail that grows out of the roof at both ends, with a single foot in the middle."""
@@ -338,10 +340,11 @@ def wheel():
         for q in range(2):
             for i in range(n_): j = (i + 1) % n_; I += [(q * n_ + i, q * n_ + j, (q + 1) * n_ + j), (q * n_ + i, (q + 1) * n_ + j, (q + 1) * n_ + i)]
         r += raw(al, V3, N3, I)
-    for k in range(5): a = 2 * math.pi * k / 5 + math.pi / 2; r += lathe('steel_dark', [(.0095, 0), (.0095, .012), (.007, .015), (0, .015)], 6, (.056 * math.cos(a), .026, .056 * math.sin(a)), (0, 1, 0))
     r += lathe(al, [(.0355, .040), (.0350, .0535), (.0325, .0565), (.0300, .0570)], 48, (0, 0, 0), (0, 1, 0), angle=50) + lathe('steel_dark', [(.0300, .0570), (.0292, .0556), (0, .0562)], 48, (0, 0, 0), (0, 1, 0))
     for i in range(4): r += torus('satin', ((i - 1.5) * .0092, .0564, 0), (0, 1, 0), .0058, .0009, 20, 6)
-    return tyre, r
+    bolts = Part()
+    for k in range(5): a = 2 * math.pi * k / 5 + math.pi / 2; bolts += lathe('steel_dark', [(.0095, 0), (.0095, .012), (.007, .015), (0, .015)], 6, (.056 * math.cos(a), .026, .056 * math.sin(a)), (0, 1, 0))
+    return tyre, r, bolts
 
 def brake():
     d = lathe('disc', [(.075, .010), (.140, .010), (.140, -.012), (.075, -.012)], 64, (0, 0, 0), (0, 1, 0)); d = Part([(m, P, N, np.stack([np.tile(np.linspace(0, .68, 65), len(P) // 65), np.hypot(P[:, 0], P[:, 2])], 1), I) for m, P, N, U, I in d.g])      # turning marks run around the disc
@@ -355,7 +358,7 @@ def build(sc):
         fs=lambda: door_skin(True), rs=lambda: door_skin(False), sill=sill, wheel=wheel, ws=windscreen, cowl=cowl, grille=grille, liner=lambda: arch_liner(FX_) + arch_liner(RX_), rail=roof_rail, hf=lambda: handle(.075, .831, True), hr=lambda: handle(.957, .866), ff=lambda: door_frame(True), fr=lambda: door_frame(False),
         gf=lambda: glass_patch('glass', offset2(dlo_glass(True), -.004), 0, thick=.004), gr=lambda: glass_patch('glass_privacy', offset2(dlo_glass(False), -.004), 0, thick=.004), mi=mirror, brake=brake))
     j = type('J', (), J_); lr = lambda n, p, parent='body', **k: (add(n + '_r', p, parent, **k), add(n + '_l', p.mirror(), parent, **k))
-    add('body'); lr('body_side', j.side); add('roof', j.roof, 'body'); lr('fender', j.fender); add('sill_trim', both(j.sill), 'body'); add('wheel_liners', both(j.liner), 'body'); add('roof_rails', both(j.rail), 'body')
+    add('body'); lr('body_side', j.side); add('roof', j.roof[0], 'body'); add('roof_insert', j.roof[1], 'body'); lr('fender', j.fender); add('sill_trim', both(j.sill), 'body'); add('wheel_liners', both(j.liner), 'body'); add('roof_rails', both(j.rail), 'body')
     add('windshield', j.ws, 'body'); add('cowl', j.cowl, 'body'); add('bumper_front', j.bf, 'body'); add('bumper_rear', j.br, 'body')
     hp = (-1.10, 0, .938); add('hood', None, 'body', hp); add('hood_panel', j.hood, 'hood', hp); add('grille', j.grille, 'hood', (-2.15, 0, .645))
     gp = (1.655, 0, 1.352); add('tailgate', None, 'body', gp); add('tailgate_panel', j.gate + lamps.plate_recess() + lamps.brake_socket(), 'tailgate', gp); lamps.build(sc, F3, R3); add('tailgate_glass', j.gglass, 'tailgate', gp); add('rear_wiper', rear_wiper(), 'tailgate', gp)
@@ -366,8 +369,8 @@ def build(sc):
             d = f'door_{ax}{s}'; q = (pv[0], -pv[1] if s == 'l' else pv[1], pv[2]); add(d, None, 'body', q); add(d + '__outer_skin', f(sk), d, q); add(d + '__outer_handle', f(hd), d, q)
             if d != 'door_fl': add(d + '__window_frame', f(fm), d, q); add(d + '__glass', f(gl), d, q)
             if ax == 'f' and s == 'r': add(d + '__mirror', f(j.mi), d, q)
-    ty, al = j.wheel; di, ca = j.brake
+    ty, al, bo = j.wheel; di, ca = j.brake
     readable = lambda p: Part([(m, P, N, U * [-1, 1] + [1, 0] if m == 'tyre' else U, I) for m, P, N, U, I in p.g])      # lettering must not be mirrored
     for n, cx, s in (('fl', FX_, -1), ('fr', FX_, 1), ('rl', RX_, -1), ('rr', RX_, 1)):
         c = (cx, s * (.764 if cx < 0 else .763), WZ); f = (lambda p: p) if s > 0 else (lambda p: p.mirror()); put = lambda p: f(p).move(*c)
-        add('wheel_' + n, put(al), 'body', c); add('tire_' + n, put(ty) if s > 0 else readable(put(ty)), 'body', c); add('brake_disc_' + n, put(di.move(0, -.045)), 'body', c); add('brake_caliper_' + n, put((ca if cx < 0 else ca.rot('y', 180)).move(0, -.045)), 'body', c)
+        add('wheel_' + n, put(al), 'body', c); add('wheel_bolts_' + n, put(bo), 'body', c); add('tire_' + n, put(ty) if s > 0 else readable(put(ty)), 'body', c); add('brake_disc_' + n, put(di.move(0, -.045)), 'body', c); add('brake_caliper_' + n, put((ca if cx < 0 else ca.rot('y', 180)).move(0, -.045)), 'body', c)

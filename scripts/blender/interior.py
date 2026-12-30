@@ -35,7 +35,7 @@ def side_inner():
 
 def pillars_roof():
     p = Part(); s = on_top(spline([(-.93, .700), (-.80, .664), (-.60, .617), (-.42, .575), (-.29, .548), (-.20, .538)], .05)); X = A([-1., 0, 0]); q = s + A([.012, -.004, -.030]); p += both(sweep('trim_light', q, [(-.014, -.030), (.010, -.036), (.016, 0), (.010, .030), (-.014, .030)], up=(0, .3, 1), angle=60))
-    lo = rounded([(-.300, 0), (-.285, .30), (-.250, .535), (.2, .540), (1.2, .505), (1.60, .470), (1.60, 0)], [0, .1, .05, .3, .3, .05, 0], .04, closed=True); 
+    lo = rounded([(-.300, 0), (-.285, .30), (-.250, .535), (.2, .540), (1.2, .505), (1.60, .470), (1.60, 0), (SRI[1], 0), (SRI[1], SRI[2]), (SRI[0], SRI[2]), (SRI[0], 0)], [0, .1, .05, .3, .3, .05, 0, 0, .04, .04, 0], .04, closed=True); 
     loop = np.stack([lo[:, 0], lo[:, 1]], 1); q_, t = triangulate(loop, h=.09); z = top(q_[:, 0], q_[:, 1]) - .040 - .03 * smooth(.42, .56, q_[:, 1]); p += both(raw('headliner', np.stack([q_[:, 0], q_[:, 1], z], 1), np.stack([0 * z, .2 * q_[:, 1], -np.ones(len(z))], 1), t))
     X = np.linspace(-.27, 1.62, 50); secs = []
     for x in X: y0 = np.interp(x, [-.27, .2, 1.2, 1.62], [.535, .540, .505, .470]); z0 = float(top(A([x]), A([y0]))[0]) - .066; y1 = float(halfwidth(A([x]), A([1.30]))[0]) - .085; secs.append([(x, y0 - .01, z0 + .004), (x, (y0 + y1) / 2, z0 - .012), (x, y1, z0 - .030), (x, y1 + .012, z0 - .055)])
@@ -43,9 +43,15 @@ def pillars_roof():
     for x in (.02, .82): p += both(tube('trim_light', spline([(x - .09, .545, 1.300), (x - .07, .505, 1.283), (x + .07, .505, 1.283), (x + .09, .545, 1.300)], .012), .009, 8))
     m = A([-.42, 0, 1.262]); p += box('trim_black', m, (.022, .235, .066), .010, 3) + box('mirror_glass', m + A([.0115, 0, 0]), (.001, .222, .054), .0) + tube('trim_black', [m + A([-.01, 0, .01]), m + A([-.055, 0, .040])], .009, 8)
     for y in (-.33, .33): p += box('headliner', (-.215, y, 1.292), (.155, .37, .014), .006, 2, R=rotm('y', math.radians(10)))
-    p += box('trim_light', (-.06, 0, 1.330), (.13, .19, .024), .008) + box('lens', (-.05, 0, 1.317), (.055, .12, .004), .001)
+    p += box('trim_light', (-.190, 0, 1.322), (.13, .19, .024), .008, R=rotm('y', math.radians(6))) + box('lens', (-.180, 0, 1.309), (.055, .12, .004), .001, R=rotm('y', math.radians(6)))
     return p
 
+SRI = (-.100, .290, .400)                                                   # opening of the lining under the sunroof: x0, x1, half width
+def lining_insert():
+    q, t = triangulate(rounded([(SRI[0], -SRI[2]), (SRI[1], -SRI[2]), (SRI[1], SRI[2]), (SRI[0], SRI[2])], .04, .03), h=.05); z = top(q[:, 0], np.abs(q[:, 1])) - .040 - .03 * smooth(.42, .56, np.abs(q[:, 1])); return raw('headliner', np.c_[q, z], np.tile([0, 0, -1.], (len(q), 1)), t)
+def wet(cx, cy, rx, ry, f, n, seed):
+    """Irregular damp patch on a surface z=f(x, y)."""
+    r = np.random.default_rng(seed); ph = r.uniform(0, 6.3, 5); a = np.linspace(0, 2 * math.pi, 64, endpoint=False); k = 1 + .10 * np.sin(2 * a + ph[0]) + .08 * np.sin(3 * a + ph[1]) + .06 * np.sin(5 * a + ph[2]) + .04 * np.sin(8 * a + ph[3]); q, t = triangulate(np.stack([cx + rx * k * np.cos(a), cy + ry * k * np.sin(a)], 1), h=.05); return raw('wet', np.c_[q, f(q[:, 0], q[:, 1])], np.tile([0, 0, float(n)], (len(q), 1)), t)
 def floor():
     p = Part(); Xs = [-1.02, -.93, -.80, -.40, .10, .38, .47, .82, 1.05]; zf = [.46, .27, .195, .190, .190, .190, .200, .205, .30]; Ys = [0, .095, .125, .165, .30, .55, .66, .70]; V = []
     for x, z in zip(Xs, zf):
@@ -53,13 +59,14 @@ def floor():
         for y in Ys: V.append((x, y, max(z, th if y < .1 else (th - .02 if y < .13 else (z + .03 if y < .17 else z)))))
     n = len(Ys); p += both(poly('carpet', V, grid_faces(len(Xs), n), angle=40)); P = A(V); U = P.copy(); U[:, 2] -= .02; p += both(poly('liner', U, grid_faces(len(Xs), n), angle=30))
     for y in (-.37, .37): p += box('carpet', (-.60, y, .206), (.52, .42, .012), .005, R=rotm('y', math.radians(2)))
-    # underbody: flat floor, tunnel, exhaust, tank
+    floor_only = p; p = Part()
+    # simple underbody, replaced by the chassis module when that is loaded: flat floor, tunnel, exhaust, tank
     p += both(raw('liner', [(-.95, 0, .185), (1.0, 0, .185), (1.0, .72, .175), (-.95, .72, .175)], [(0, 0, -1)] * 4, [(0, 1, 2), (0, 2, 3)]))
     ex = spline([(-1.0, .05, .23), (-.5, .03, .165), (.4, .03, .160), (.9, -.10, .165), (1.15, -.20, .20), (1.55, -.36, .22), (1.78, -.42, .245), (2.02, -.44, .246), (2.085, -.44, .228), (2.115, -.44, .192)], .03); p += tube('steel_dark', ex, .027, 14) + cyl('steel_dark', (-.10, .03, .165), (.35, .03, .163), .060, 24, .01) + loft('steel_dark', [[(x, -.36 + .20 * math.cos(a) * s, .245 + .075 * math.sin(a) * s) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)] for x, s in ((1.62, .8), (1.65, 1), (1.98, 1), (2.01, .8))]) + lathe('steel_dark', [(.0285, -.045), (.0285, .004), (.0262, .004), (.0255, -.030)], 24, (2.115, -.44, .192), (.62, 0, -.78)) + lathe('recess', [(.0255, -.028), (0, -.030)], 24, (2.115, -.44, .192), (.62, 0, -.78))
     p += box('plastic_black', (.90, 0, .235), (.40, .95, .13), .04, 3)
     for cx in (B.FX_, B.RX_): p += both(tube('steel_dark', [(cx - .16, .18, .24), (cx + .01, .64, .235)], .017, 8) + tube('steel_dark', [(cx + .16, .20, .23), (cx + .02, .64, .235)], .017, 8) + cyl('steel_dark', (cx, .55, .3177), (cx, .73, .3177), .035, 20)) + cyl('steel_dark', (cx, -.56, .3177), (cx, .56, .3177), .016, 12)
     p += both(box('steel_dark', (B.FX_ - .02, .22, .235), (.46, .09, .05), .012)) + box('steel_dark', (B.RX_ - .05, 0, .262), (.14, 1.02, .07), .02)
-    return p
+    return floor_only, p
 
 # ------------------------------------------------------------------ seats
 def cushion(L_, hw, hh, bol, secs=9):
@@ -149,10 +156,12 @@ def gear_lever():
 
 def handbrake(): b = A([.10, .048, .478]); return tube('trim_soft', spline([b, b + A([-.08, 0, .020]), b + A([-.17, 0, .046]), b + A([-.25, 0, .062])], .012), .0145, 12) + cyl('trim_alu', b + A([-.25, 0, .062]), b + A([-.262, 0, .065]), .0085, 16, .002) + box('trim_soft', b + A([.0, 0, .0]), (.07, .036, .03), .01)
 
-def pedals():
+def pedals(brake=False):
     p = Part()
-    for y, w, x in ((-.275, .050, -.80), (-.375, .078, -.83), (-.475, .058, -.83)): h = .11 if y == -.275 else .055; zc = .30 if h > .1 else .36; p += box('rubber', (x, y, zc), (.012, w, h), .004, R=rotm('y', math.radians(-28))) + tube('steel_dark', [(x - .008, y, zc + .01), (x - .06, y, zc + .13), (x - .09, y, zc + .20)], .008, 8)
-    return p + box('rubber', (-.84, -.575, .30), (.012, .055, .16), .004, R=rotm('y', math.radians(-35)))
+    for y, w, x in ((-.275, .050, -.80), (-.375, .078, -.83), (-.475, .058, -.83)):
+        if (y == -.375) != brake: continue
+        h = .11 if y == -.275 else .055; zc = .30 if h > .1 else .36; p += box('rubber', (x, y, zc), (.012, w, h), .004, R=rotm('y', math.radians(-28))) + tube('steel_dark', [(x - .008, y, zc + .01), (x - .06, y, zc + .13), (x - .09, y, zc + .20)], .008, 8)
+    return p if brake else p + box('rubber', (-.84, -.575, .30), (.012, .055, .16), .004, R=rotm('y', math.radians(-35)))
 
 # ------------------------------------------------------------------ load compartment
 LZ, LX0, LX1 = .568, 1.205, 2.205
@@ -203,11 +212,16 @@ def tailgate_trim():
     c = on_rear(A([(0, .70)]))[0] - A([.090, 0, 0]); return TOP, p + box('trim_black', c, (.012, .16, .05), .006) + box('steel_zinc', on_rear(A([(0, .618)]))[0] - A([.030, 0, 0]), (.030, .090, .030), .003)
 
 STRUT_B, STRUT_G = (1.918, .490, .800), (1.755, .478, 1.215)
+def damp(add):
+    """Damp patches of the leak demonstrations; shown only for the state FAILED."""
+    roof_ = lambda x, y: top(x, np.abs(y)) - .0425 - .03 * smooth(.42, .56, np.abs(y)); mat_ = lambda x, y: 0 * x + .2145 + (x + .60) * -.035
+    for c, s in (('l', -1), ('r', 1)): add(f'wet_headliner_f{c}@failed', wet(-.17, s * .36, .10, .14, roof_, -1, 2 + s), 'cabin'); add(f'wet_headliner_r{c}@failed', wet(.62, s * .36, .16, .13, roof_, -1, 6 + s), 'cabin'); add(f'wet_footwell_{c}@failed', wet(-.62, s * .37, .20, .17, mat_, 1, 9 + s), 'cabin'); add(f'wet_cargo_{c}@failed', wet(1.36, s * .36, .16, .15, lambda x, y: 0 * x + LZ + .0025, 1, 12 + s), 'cabin')
+
 def build(sc):
     add = sc.add; feat('roll')
-    j = pmap(dict(jf=lambda: jamb(True), jr=lambda: jamb(False), side=side_inner, roof=pillars_roof, floor=floor, seat=front_seat, bench=rear_bench, rl=lambda: rear_back(-.625, .085, (-.36,)), rr=lambda: rear_back(.090, .625, (.36,)), dash=dash, cluster=cluster, wheel=steering, console=console, gear=gear_lever, hb=handbrake, ped=pedals, cargo=cargo_shell, well=well, spare=spare, tray=tool_tray, cfloor=cargo_floor, cover=cargo_cover, gate=tailgate_trim,
+    j = pmap(dict(jf=lambda: jamb(True), jr=lambda: jamb(False), side=side_inner, roof=pillars_roof, floor=floor, seat=front_seat, bench=rear_bench, rl=lambda: rear_back(-.625, .085, (-.36,)), rr=lambda: rear_back(.090, .625, (.36,)), dash=dash, cluster=cluster, wheel=steering, console=console, gear=gear_lever, hb=handbrake, ped=pedals, bped=lambda: pedals(True), cargo=cargo_shell, well=well, spare=spare, tray=tool_tray, cfloor=cargo_floor, cover=cargo_cover, gate=tailgate_trim,
         tf=lambda: D.trim_panel(True), tr=lambda: D.trim_panel(False), sf=lambda: D.deco_strip(True), sr=lambda: D.deco_strip(False), hf=lambda: sum(D.inner_handle(True), Part()), hr=lambda: sum(D.inner_handle(False), Part()), gf=lambda: D.pull_grip(True) + D.switch_pack(False), gr=lambda: D.pull_grip(False))); J_ = type('J', (), j)
-    add('cabin'); add('body_structure', both(J_.jf + J_.jr + J_.side), 'cabin'); add('headliner', J_.roof, 'cabin'); add('floor_pan', J_.floor, 'cabin'); add('dashboard', J_.dash, 'cabin'); add('instrument_cluster', J_.cluster, 'cabin'); add('steering_wheel', J_.wheel, 'cabin', (-.430, -.36, .875)); add('center_console', J_.console, 'cabin'); add('gear_lever', J_.gear, 'cabin', (-.285, 0, .478)); add('handbrake', J_.hb, 'cabin', (.10, .048, .478)); add('pedals', J_.ped, 'cabin')
+    add('cabin'); add('body_structure', both(J_.jf + J_.jr + J_.side), 'cabin'); add('headliner', J_.roof, 'cabin'); add('floor_pan', J_.floor[0], 'cabin'); add('underbody_simple', J_.floor[1], 'cabin'); add('headliner_insert', lining_insert(), 'cabin'); damp(add); add('dashboard', J_.dash, 'cabin'); add('instrument_cluster', J_.cluster, 'cabin'); add('steering_wheel', J_.wheel, 'cabin', (-.430, -.36, .875)); add('center_console', J_.console, 'cabin'); add('gear_lever', J_.gear, 'cabin', (-.285, 0, .478)); add('handbrake', J_.hb, 'cabin', (.10, .048, .478)); add('pedals', J_.ped, 'cabin'); add('brake_pedal', J_.bped, 'cabin', (-.92, -.375, .56))
     c, b, h = J_.seat
     for n, y in (('l', -.365), ('r', .365)): add('seat_f' + n, c.move(0, y, 0) + b.move(0, y, 0), 'cabin', (0, y, .4)); add('headrest_f' + n, h.move(0, y, 0), 'cabin', (.37, y, 1.04))
     add('rear_seat_cushion', J_.bench, 'cabin', (.45, 0, .36)); add('rear_seat_back_l', J_.rl, 'cabin', (.955, -.27, .505)); add('rear_seat_back_r', J_.rr, 'cabin', (.955, .36, .505))

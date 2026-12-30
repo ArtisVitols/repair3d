@@ -92,6 +92,10 @@ The first version, built from the drawing alone, differed most here:
 
 The two cars have other engines, wheels and trim, so equipment was not copied. The photographs were only viewed and are not included. The order of the headlight chambers (turn signal outside, dipped beam in the middle, main beam inside) was read from the photographs, where the projector lens sits in the middle. No text source confirms it.
 
+## Maintenance, brakes, steering, sunroof and drainage
+
+The detailed findings, with source and status for every value, are in [docs/research/engine.md](docs/research/engine.md), [brakes.md](docs/research/brakes.md), [suspension.md](docs/research/suspension.md), [steering.md](docs/research/steering.md) and [sunroof.md](docs/research/sunroof.md). The values used by the app are in `specifications/serviceSpecs.ts`, their sources in `serviceSources.ts`. Only entries backed by the workshop manual for the A4 Mk2 are marked "verified".
+
 ## Materials
 
 | Property | Basis |

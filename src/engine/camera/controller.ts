@@ -4,6 +4,7 @@ import type { CameraPreset } from '../../types'
 import { CAMERAS } from '../../vehicles/audi/a4-b6'
 import { byComponent } from '../assembly/visibility'
 import { invalidate } from '../runtime'
+import { floorNow, setGroundView } from './ground'
 
 let controls: CameraControlsImpl | null = null
 let camera: PerspectiveCamera | null = null
@@ -18,10 +19,13 @@ export function goTo(preset: CameraPreset, animate = true) {
   p.set(...preset.position); t.set(...preset.target)
   const inside = preset.id === 'interior'
   const fit = camera.aspect < 1.45 && !inside ? Math.min(3, Math.pow(1.45 / camera.aspect, 0.9)) : 1
-  p.sub(t).multiplyScalar(fit).add(t)
-  fovTarget = inside && camera.aspect < 1 ? 78 : preset.fov ?? 32
+  if (!preset.tight) p.sub(t).multiplyScalar(fit).add(t)
+  fovTarget = inside && camera.aspect < 1 ? 78 : Math.min(82, (preset.fov ?? 32) * (preset.tight ? fit : 1))
   controls.minDistance = inside ? 0.05 : 0.12
-  void controls.setLookAt(p.x, p.y, p.z, t.x, t.y, t.z, animate)
+  const [px, py, pz, tx, ty, tz] = [p.x, p.y, p.z, t.x, t.y, t.z], c = controls
+  const place = (floor: number) => void c.setLookAt(px, py + floor, pz, tx, ty + floor, tz, animate)
+  setGroundView(preset.ground ? place : null)
+  place(preset.ground ? floorNow() : 0)
   if (!animate) { camera.fov = fovTarget; camera.updateProjectionMatrix() }
   invalidate()
 }
@@ -38,6 +42,7 @@ export function boundsOf(ids: string[]): Sphere | null {
 /** Keep the viewing direction and move until the parts fill the view. */
 export function focusOn(ids: string[], animate = true, margin = 1.35) {
   const s = boundsOf(ids)
+  setGroundView(null)
   if (!s || !controls || !camera) return
   const half = Math.min((camera.fov * Math.PI) / 360, Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect))
   const dist = Math.max(0.28, (Math.max(s.radius, 0.05) * margin) / Math.sin(half))

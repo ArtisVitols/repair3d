@@ -57,7 +57,7 @@ test('search, tree and part actions work', async ({ app }) => {
   await info.getByRole('button', { name: 'Isolate' }).click(); expect(await state(app, (r) => r.app.getState().isolated)).toEqual(['door_fl__cable_drum'])
   await info.getByRole('button', { name: 'Isolate' }).click(); expect(await state(app, (r) => r.app.getState().isolated)).toBeNull()
   await info.getByRole('button', { name: 'Hide' }).click(); await expect(info.getByRole('button', { name: 'Show', exact: true })).toBeVisible(); await info.getByRole('button', { name: 'Show', exact: true }).click()
-  await app.getByLabel('Search components').fill('zzz'); await expect(app.getByText('No component matches')).toBeVisible()
+  await app.getByLabel('Search components').fill('zzz'); await expect(app.getByText('Nothing matches')).toBeVisible()
 })
 test('settings change lighting, lamp, paint and quality', async ({ app }) => {
   await app.getByRole('button', { name: 'Settings' }).click()

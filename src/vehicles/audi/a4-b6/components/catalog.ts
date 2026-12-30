@@ -1,6 +1,7 @@
 import type { ChannelId, LayerId, MechanicalComponent, Vec3, Verification } from '../../../../types'
 import { PARTS, SPECS } from '../specifications/specs'
 import { addLamps } from './lamps'
+import { addService } from './service'
 
 type Extra = Partial<Omit<MechanicalComponent, 'id' | 'name' | 'parent' | 'layer'>>
 const R: Verification = 'REFERENCE_BASED', I: Verification = 'ILLUSTRATIVE', V: Verification = 'VERIFIED'
@@ -36,10 +37,11 @@ for (const [s, n] of [['l', 'left'], ['r', 'right']] as const) {
 add('glazing', 'glass', 'windshield', 'Windscreen', 'Bonded laminated glass.')
 const WH = [['fl', 'front left'], ['fr', 'front right'], ['rl', 'rear left'], ['rr', 'rear right']] as const
 for (const [k, n] of WH) {
-  add('wheels', 'exterior', `wheel_${k}`, `Wheel, ${n}`, '7J × 15 light-alloy wheel. Spoke pattern is representative.', { verification: I })
+  add('wheels', 'exterior', `wheel_${k}`, `Wheel, ${n}`, '7J × 15 light-alloy wheel. Spoke pattern is representative.', { verification: I, required: `The ${n} wheel is not fitted.` })
   add('wheels', 'exterior', `tire_${k}`, `Tyre, ${n}`, '195/65 R15.')
-  add('wheels', 'structure', `brake_disc_${k}`, `Brake disc, ${n}`, 'Friction ring clamped by the caliper.', { verification: I })
-  add('wheels', 'structure', `brake_caliper_${k}`, `Brake caliper, ${n}`, 'Presses the pads against the disc.', { verification: I })
+  add('wheels', 'structure', `brake_disc_${k}`, `Brake disc, ${n}`, 'Friction ring clamped by the caliper.', { verification: I, detail: `brake_${k}__disc` })
+  add('wheels', 'exterior', `wheel_bolts_${k}`, `Wheel bolts, ${n}`, 'Five bolts with ball seats.', { verification: I, detail: `wheel_bolt_${k}_1` })
+  add('wheels', 'structure', `brake_caliper_${k}`, `Brake caliper, ${n}`, 'Presses the pads against the disc.', { verification: I, detail: `brake_${k}__caliper` })
 }
 for (const [k, n] of [['fr', 'front right'], ['rl', 'rear left'], ['rr', 'rear right']] as const) {
   const a = `door_${k}` as ChannelId, p = `door_${k}`
@@ -57,8 +59,8 @@ cab('instrument_cluster', 'Instrument cluster', 'Rev counter and speedometer wit
 cab('steering_wheel', 'Steering wheel', 'Four-spoke wheel with driver airbag. Never work on airbag parts without the manufacturer procedure.')
 cab('center_console', 'Centre console', 'Tunnel console with cup holders and arm-rest.')
 cab('gear_lever', 'Gear lever', 'Manual gear selector with gaiter.')
-cab('handbrake', 'Handbrake', 'Mechanical parking brake lever.')
-cab('pedals', 'Pedals', 'Clutch, brake and accelerator.')
+cab('handbrake', 'Handbrake', 'Mechanical parking brake lever.', { detail: 'handbrake_lever' })
+cab('pedals', 'Pedals', 'Clutch, accelerator and foot rest.')
 cab('seat_fl', 'Driver seat', 'Front seat with side bolsters.')
 cab('seat_fr', 'Passenger seat', 'Front seat with side bolsters.')
 cab('headrest_fl', 'Headrest, driver', 'Height-adjustable head restraint.')
@@ -67,7 +69,7 @@ cab('rear_seat_cushion', 'Rear seat cushion', 'Full-width cushion.')
 cab('rear_seat_back_l', 'Rear backrest, wide section', 'Folds forward to extend the load floor.', { action: 'seat_l' })
 cab('rear_seat_back_r', 'Rear backrest, narrow section', 'Folds forward to extend the load floor.', { action: 'seat_r' })
 cab('headliner', 'Headliner and pillar trims', 'Roof lining, A-pillar trims, sun visors and mirror.')
-cab('floor_pan', 'Floor and underbody', 'Carpeted floor, tunnel, exhaust and axle parts (representative).')
+cab('floor_pan', 'Floor and underbody', 'Carpeted floor and tunnel.')
 add('cabin', 'structure', 'body_structure', 'Door apertures and B-pillars', 'Inner side frame with door seals, striker plates and sills.', { verification: I })
 const cg = (id: string, name: string, d: string, x?: Extra) => add('cargo', 'interior', id, name, d, { verification: I, ...x })
 cg('cargo_trim', 'Load compartment side trims', 'Side linings, lashing eyes and lock carrier trim.')
@@ -76,20 +78,7 @@ cg('cargo_floor', 'Load floor', 'Hinged floor panel above the spare wheel.', { a
 cg('spare_wheel_well', 'Spare wheel well', 'Pressed recess in the floor.')
 cg('spare_wheel', 'Spare wheel', 'Stored flat under the load floor.')
 cg('vehicle_tools', 'On-board tools', 'Jack and wheel brace.')
-// ---------------------------------------------------------------- engine compartment
-const eng = (id: string, name: string, d: string, layer: LayerId = 'engine') => add('engine_bay', layer, id, name, d, { verification: I })
-eng('engine_cover', 'Engine cover', 'Acoustic cover over the unit-injector cylinder head.')
-eng('engine_block', 'Engine 1.9 TDI', 'Four-cylinder turbodiesel installed lengthwise: block, belt drive, manifolds and turbocharger, simplified.')
-eng('oil_filler_cap', 'Oil filler cap', 'Closes the oil filler neck on the cylinder-head cover.')
-eng('dipstick', 'Oil dipstick', 'Indicates the engine oil level.')
-eng('battery', 'Battery', '12 V battery in the plenum chamber. Disconnecting it can require radio code entry and window initialisation.', 'electrical')
-eng('coolant_tank', 'Coolant expansion tank', 'Transparent pressurised reservoir. Never open while hot.')
-eng('air_filter_housing', 'Air filter housing', 'Filter box with intake snorkel, air-mass meter and duct to the turbocharger.')
-eng('brake_fluid_reservoir', 'Brake fluid reservoir', 'Supplies the master cylinder in front of the brake servo.')
-eng('radiator', 'Radiator and fan', 'Cooler package behind the front bumper.')
-eng('hoses', 'Hoses and charge-air pipes', 'Coolant, vacuum and charge-air lines (representative).')
-eng('engine_wiring', 'Engine wiring and control unit', 'Injector loom and engine control unit (representative).', 'electrical')
-eng('bay_structure', 'Engine bay structure', 'Longitudinal members, strut towers, bulkhead and lock carrier.', 'structure')
+addService(add)
 
 // ---------------------------------------------------------------- front left door (primary assembly)
 const D = 'door_fl'
@@ -158,4 +147,4 @@ export const COMPONENTS: MechanicalComponent[] = out
 export const COMPONENT_MAP: Record<string, MechanicalComponent> = Object.fromEntries(out.map((c) => [c.id, c]))
 /** Suffix of the second regulator that is installed as the replacement part. */
 export const NEW = '__new'
-export const componentOf = (id: string): MechanicalComponent | undefined => COMPONENT_MAP[id] ?? COMPONENT_MAP[id.replace(NEW, '')]
+export const componentOf = (id: string): MechanicalComponent | undefined => COMPONENT_MAP[id] ?? COMPONENT_MAP[id.replace(NEW, '').replace(/@.*$/, '')]

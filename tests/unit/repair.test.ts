@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { restOf } from '../../src/engine/animation/channels'
 import { evaluate, ownedChannels, stepDuration } from '../../src/engine/animation/timeline'
 import { COMPONENT_MAP, GROUP_NAMES, NEW, PROCEDURES, REMOVAL, REPLACEABLE, SOURCES, TOOLS } from '../../src/vehicles/audi/a4-b6'
 
 /** Everything that is not back in place, apart from old parts whose replacement is fitted. */
-const missing = (r: Record<string, number>, replaces: string[] = []) => Object.entries(r).filter(([k, v]) => v !== 0 && !k.includes('trim_clip') && !(replaces.includes(k) && r[k + NEW] === 0)).map(([k]) => k)
+const missing = (r: Record<string, number>, replaces: string[] = [], equipment: string[] = []) => Object.entries(r).filter(([k, v]) => v !== 0 && !equipment.includes(k) && !/trim_clip|plenum_debris|intake_soot/.test(k) && !(replaces.includes(k) && r[k + NEW] === 0)).map(([k]) => k)
 
 describe.each(PROCEDURES)('$id', (p) => {
   it('is well-formed: ids, tools, sources and parts resolve', () => {
@@ -12,7 +13,7 @@ describe.each(PROCEDURES)('$id', (p) => {
       expect(s.title.length).toBeGreaterThan(3)
       for (const t of s.tools) expect(TOOLS[t], `${s.id}: tool ${t}`).toBeDefined()
       for (const x of s.sources) expect(SOURCES[x], `${s.id}: source ${x}`).toBeDefined()
-      for (const id of [...s.parts, ...s.highlight, ...s.actions.flatMap((a) => a.targets)]) if (!['door', 'regulator'].includes(id)) expect(COMPONENT_MAP[id.replace(NEW, '')] ?? GROUP_NAMES[id], `${s.id}: ${id}`).toBeDefined()
+      for (const id of [...s.parts, ...s.highlight, ...s.actions.flatMap((a) => a.targets)]) if (!['door', 'regulator', 'system'].includes(id)) expect(COMPONENT_MAP[id.replace(NEW, '')] ?? GROUP_NAMES[id], `${s.id}: ${id}`).toBeDefined()
       for (const a of s.actions) {
         if (a.tool) expect(TOOLS[a.tool]).toBeDefined()
         if (/UNSCREW|SCREW_IN|REMOVE_COMPONENT|INSTALL_COMPONENT|CONNECT/.test(a.type)) for (const t of a.targets) expect(REMOVAL[t], `${s.id}: no removal path for ${t}`).toBeDefined()
@@ -44,7 +45,7 @@ describe.each(PROCEDURES)('$id', (p) => {
       for (let t = 0.02; t <= stepDuration(s); t += 0.02) {
         const cur = evaluate(p, i, t)
         for (const k of new Set([...Object.keys(prev.removed), ...Object.keys(cur.removed)])) expect(Math.abs((cur.removed[k] ?? 0) - (prev.removed[k] ?? 0)), `${s.id} ${k} at ${t.toFixed(2)}`).toBeLessThan(0.14)
-        for (const [k, v] of Object.entries(cur.channels)) expect(Math.abs(v - (prev.channels[k as 'door_fl'] ?? 0))).toBeLessThan(0.06)
+        for (const [k, v] of Object.entries(cur.channels)) expect(Math.abs(v - (prev.channels[k as 'door_fl'] ?? restOf(k as 'door_fl')))).toBeLessThan(0.06)
         prev = cur
       }
     })
@@ -54,9 +55,9 @@ describe.each(PROCEDURES)('$id', (p) => {
 it('every complete repair ends with all parts refitted', () => {
   for (const p of PROCEDURES.filter((x) => x.kind === 'repair' && x.id !== 'exchange-regulator')) {
     const end = evaluate(p, p.steps.length - 1, Infinity)
-    expect(missing(end.removed, p.replaces), p.id).toEqual([])
-    for (const id of p.replaces ?? []) expect(end.removed[id], id).toBe(1)
-    for (const c of ownedChannels(p)) expect(end.channels[c] ?? 0, `${p.id}: ${c}`).toBe(0)
+    expect(missing(end.removed, p.replaces, p.equipment), p.id).toEqual([])
+    for (const id of [...(p.replaces ?? []), ...(p.equipment ?? [])]) expect(end.removed[id], id).toBe(1)
+    for (const c of ownedChannels(p)) expect(end.channels[c] ?? restOf(c), `${p.id}: ${c}`).toBe(restOf(c))
     expect(end.channels.door_fl ?? 0).toBe(0)
     expect(end.channels.window_fl ?? 0).toBe(0)
   }

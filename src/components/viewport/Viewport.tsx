@@ -2,11 +2,13 @@ import { CameraControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import type CameraControlsImpl from 'camera-controls'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import { ACESFilmicToneMapping, CanvasTexture, type PerspectiveCamera, RepeatWrapping, SRGBColorSpace } from 'three'
+import { ACESFilmicToneMapping, CanvasTexture, type Mesh, type PerspectiveCamera, RepeatWrapping, SRGBColorSpace } from 'three'
 import { bindCamera, goTo, presetById } from '../../engine/camera/controller'
 import { getMaterial } from '../../engine/materials/library'
 import { useApp } from '../../stores/app'
 import { partName } from '../../vehicles/audi/a4-b6'
+import { FluidLayer } from './FluidLayer'
+import { frame } from '../../engine/runtime'
 import { Gizmo, updateGizmo } from './Gizmo'
 import { LabelLayer } from './LabelLayer'
 import { MechanismOverlay } from './MechanismOverlay'
@@ -50,7 +52,9 @@ function Floor() {
     g.fillStyle = r; g.fillRect(0, 0, 512, 512)
     return new CanvasTexture(c)
   }, [])
-  return <mesh name="floor" rotation={[-Math.PI / 2, 0, 0]} raycast={() => null} renderOrder={-2}><circleGeometry args={[11, 64]} /><meshBasicMaterial map={map} color={FLOOR[lighting]} transparent depthWrite={false} toneMapped={false} fog={false} /></mesh>
+  const ref = useRef<Mesh>(null)
+  useFrame(() => { if (ref.current) ref.current.position.y = frame.floor })
+  return <mesh ref={ref} name="floor" rotation={[-Math.PI / 2, 0, 0]} raycast={() => null} renderOrder={-2}><circleGeometry args={[11, 64]} /><meshBasicMaterial map={map} color={FLOOR[lighting]} transparent depthWrite={false} toneMapped={false} fog={false} /></mesh>
 }
 
 /** Strand pattern for the regulator cable; its offset follows the travel so the cable visibly runs. */
@@ -68,7 +72,7 @@ function CableTexture() {
 
 export function Viewport() {
   const host = useRef<HTMLDivElement>(null)
-  const lighting = useApp((s) => s.lighting), stats = useApp((s) => s.stats), ready = useApp((s) => s.loaded.interior), progress = useApp((s) => s.progress), error = useApp((s) => s.error)
+  const lighting = useApp((s) => s.lighting), stats = useApp((s) => s.stats), ready = useApp((s) => s.loaded.interior), progress = useApp((s) => s.progress), error = useApp((s) => s.error), notice = useApp((s) => s.notice)
   const onLost = useCallback((e: Event) => { e.preventDefault(); useApp.getState().set({ error: 'The graphics context was lost. Reload the page to continue.' }) }, [])
   return (
     <div className="relative h-full w-full overflow-hidden" data-testid="viewport">
@@ -82,12 +86,13 @@ export function Viewport() {
         <color attach="background" args={[BACKGROUND[lighting]]} />
         <hemisphereLight args={['#dfe6ee', '#7d848c', lighting === 'inspection' ? 0.2 : 0.55]} />
         <directionalLight position={[-3, 6, 4.5]} intensity={lighting === 'inspection' ? 0.25 : 0.7} />
-        <Floor /><CableTexture /><Controls /><VehicleScene /><Workbay /><ToolView /><MechanismOverlay /><LabelLayer host={host} />
+        <Floor /><CableTexture /><Controls /><VehicleScene /><Workbay /><ToolView /><FluidLayer /><MechanismOverlay /><LabelLayer host={host} />
       </Canvas>
       <div ref={host} className="label-host" aria-hidden={false}><svg className="absolute inset-0 h-full w-full" /></div>
       <HoverName />
       <Gizmo />
       {stats && <PerfOverlay />}
+      {ready && notice && <p role="status" className="absolute left-1/2 top-3 z-10 -translate-x-1/2 border border-line bg-panel px-3 py-1.5 text-sm">{notice}</p>}
       {!ready && !error && (
         <div className="absolute inset-0 grid place-items-center bg-bg" role="status">
           <div className="w-56"><p className="mb-2 text-sm text-muted">Loading vehicle</p><div className="h-0.5 bg-panel-2"><div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${Math.max(6, progress * 100)}%` }} /></div></div>

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { rig } from '../runtime'
+import { frame, rig } from '../runtime'
 
 const W = 9, H = 9.5, CZ = 1.4
 /** Soft ambient shadow: body depth seen from below, blurred twice, drawn on the floor. */
@@ -7,8 +7,8 @@ export class ContactShadow {
   readonly mesh: THREE.Mesh
   private a = new THREE.WebGLRenderTarget(384, 384)
   private b = new THREE.WebGLRenderTarget(384, 384)
-  private cam = new THREE.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, 0, 1.5)
-  private depth = new THREE.ShaderMaterial({ vertexShader: 'varying float h; void main(){ vec4 w = modelMatrix*vec4(position,1.); h = w.y; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: 'varying float h; void main(){ gl_FragColor = vec4(vec3(0.), exp(-max(h,0.)*2.6)); }', side: THREE.DoubleSide })
+  private cam = new THREE.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, 0, 3.4)
+  private depth = new THREE.ShaderMaterial({ uniforms: { ground: { value: 0 } }, vertexShader: 'uniform float ground; varying float h; void main(){ vec4 w = modelMatrix*vec4(position,1.); h = w.y - ground; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: 'varying float h; void main(){ gl_FragColor = vec4(vec3(0.), exp(-max(h,0.)*2.6)); }', side: THREE.DoubleSide })
   private blur = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: new THREE.Vector2() } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy,0.,1.); }', fragmentShader: 'uniform sampler2D t; uniform vec2 d; varying vec2 u; void main(){ float s = 0.; for (int i=-6;i<=6;i++){ float w = exp(-float(i*i)/16.); s += texture2D(t, u + d*float(i)).a*w; } gl_FragColor = vec4(0.,0.,0., s/6.94); }', depthTest: false, depthWrite: false, blending: THREE.NoBlending })
   private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.blur)
   private quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
@@ -24,6 +24,8 @@ export class ContactShadow {
   update(gl: THREE.WebGLRenderer, scene: THREE.Scene) {
     const hide: THREE.Object3D[] = []
     for (const id of ['cabin', 'cargo', 'engine_bay']) { const o = rig.nodes.get(id)?.object; if (o?.visible) { o.visible = false; hide.push(o) } }
+    const fluids = scene.getObjectByName('fluids'); if (fluids?.visible) { fluids.visible = false; hide.push(fluids) }
+    this.depth.uniforms.ground.value = frame.floor; this.cam.position.y = frame.floor - 0.01; this.cam.updateMatrixWorld(true)
     const bg = scene.background, target = gl.getRenderTarget(), color = gl.getClearColor(new THREE.Color()), alpha = gl.getClearAlpha(), local = gl.localClippingEnabled
     const floor = scene.getObjectByName('floor'), fv = floor?.visible
     if (floor) floor.visible = false

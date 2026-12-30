@@ -1,6 +1,7 @@
 import type { RemovalTransform, Vec3 } from '../../../../types'
 import { TROLLEY_TOP } from '../assemblies/workbay'
 import { LAMP_REMOVAL } from './lampRemoval'
+import { SERVICE_ANCHORS, SERVICE_REMOVAL } from './serviceRemoval'
 import { slot } from './slots'
 
 const D = 'door_fl__'
@@ -11,6 +12,7 @@ const screw = (holder: string, i: number, n: number, reach: number, turns: numbe
 
 export const REMOVAL: Record<string, RemovalTransform> = {
   ...LAMP_REMOVAL,
+  ...SERVICE_REMOVAL,
   // luggage cover: lifted out of its brackets and laid down behind the car
   cargo_cover: { via: [{ at: 0.25, offset: [0, 0.09, 0] }, { at: 0.6, offset: [1.35, 0.12, 0] }], tray: { position: [2.95, 0.035, 0] } },
   // trim
@@ -49,6 +51,7 @@ export const GROUP_EXPLODE: Record<string, Vec3> = { [`${D}frame_assembly`]: [0,
 
 /** Where a prying or holding tool touches the part, in assembled car space, and the direction its handle points. */
 export const TOOL_ANCHORS: Record<string, { point: Vec3; axis: Vec3 }> = {
+  ...SERVICE_ANCHORS,
   [`${D}trim_strip`]: { point: [0.075, 0.822, 0.694], axis: [0.25, 0.75, -0.6] },
   [`${D}pull_handle`]: { point: [-0.42, 0.712, 0.655], axis: [-0.35, 0.6, -0.7] },
   [`${D}handle_cable`]: { point: [-0.655, 0.716, 0.726], axis: [-0.2, 0.75, -0.6] },

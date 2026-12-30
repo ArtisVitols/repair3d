@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { VehicleRig, type RigPose } from '../../src/engine/assembly/rig'
 import { carriagePoint } from '../../src/engine/assembly/kinematics'
 import { explodeOffsets } from '../../src/engine/runtime'
-import { COMPONENTS, NEW, partInfo, PROCEDURES, REMOVAL, REPLACEABLE } from '../../src/vehicles/audi/a4-b6'
+import { COMPONENTS, NEW, partInfo, FLEXIBLE, MODULES, PROCEDURES, REMOVAL, REPLACEABLE, SPARES } from '../../src/vehicles/audi/a4-b6'
 import { evaluate, stepDuration } from '../../src/engine/animation/timeline'
 
 vi.stubGlobal('window', { innerWidth: 1440 })
@@ -19,13 +19,15 @@ const rest = (): RigPose => ({ removed: {}, window: 0, frozen: {}, explode: new 
 let rig: VehicleRig
 beforeAll(() => {
   rig = new VehicleRig(partInfo, { door_fl: { axis: 'y', angle: -1.2 } })
-  rig.add(scene('exterior')); for (const id of REPLACEABLE) rig.duplicate(id, NEW); rig.add(scene('door')); rig.duplicate('door_fl__regulator', NEW); rig.add(scene('interior')); rig.add(scene('engine'))
+  for (const [id, f] of Object.entries(FLEXIBLE)) rig.flexible.set(id, f)
+  rig.add(scene('exterior')); for (const id of REPLACEABLE) rig.duplicate(id, NEW); rig.add(scene('door')); rig.duplicate('door_fl__regulator', NEW); rig.add(scene('interior')); rig.add(scene('engine')); for (const id of SPARES.engine) rig.duplicate(id, NEW)
+  for (const [id, m] of Object.entries(MODULES)) { rig.add(scene(id)); for (const r of m.replaceable) rig.duplicate(r, NEW, false); rig.sort() }
 })
 const snapshot = () => [...rig.nodes.values()].map((n) => [...n.object.matrixWorld.elements])
 const world = (id: string) => new Vector3().setFromMatrixPosition(rig.nodes.get(id)!.object.matrixWorld)
 
 describe('assets', () => {
-  it('contain a mesh for every catalogued component', () => { for (const c of COMPONENTS) expect(rig.nodes.has(c.id), c.id).toBe(true) })
+  it('contain a mesh for every catalogued component', () => { for (const c of COMPONENTS) expect(rig.nodes.has(c.id) || [...rig.nodes.keys()].some((k) => k.startsWith(`${c.id}@`)), c.id).toBe(true) })
   it('have a node for every removal path', () => { for (const id of Object.keys(REMOVAL)) expect(rig.nodes.has(id), id).toBe(true) })
   it('are the Avant: tailgate, roof rails and rear quarter are present', () => { for (const id of ['tailgate_panel', 'roof_rails', 'cargo_cover', 'body_side_l', 'spare_wheel_well']) expect(rig.nodes.has(id)).toBe(true) })
 })

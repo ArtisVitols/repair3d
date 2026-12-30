@@ -5,10 +5,10 @@ import { SURFACES } from '../../src/engine/materials/textures'
 import { resolveMaterial } from '../../src/engine/materials/variants'
 
 interface Gltf { materials: { name: string }[]; meshes: { name: string; primitives: { material: number; attributes: Record<string, number> }[] }[] }
-const FILES = ['exterior', 'interior', 'engine', 'door', 'tools']
+const FILES = ['exterior', 'interior', 'engine', 'door', 'tools', 'workshop', 'chassis', 'brakes', 'sunroof']
 const read = (f: string): Gltf => { const b = readFileSync(`public/models/${f}.glb`); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) }
 /** Transparent, luminous or printed surfaces carry no baked occlusion. */
-const CLEAR = ['glass', 'glass_privacy', 'glass_edge', 'lens', 'lens_ball', 'lamp_clear', 'bulb', 'bulb_glass', 'frit', 'marking', 'display']
+const CLEAR = ['glass', 'glass_privacy', 'glass_edge', 'lens', 'lens_ball', 'lamp_clear', 'bulb', 'bulb_glass', 'frit', 'marking', 'display', 'wet', 'water', 'plastic_clear']
 
 describe('materials', () => {
   const lib = materialLibrary()

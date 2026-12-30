@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react'
 import type { TechnicalSpecification, Verification } from '../../types'
-import { SOURCES } from '../../vehicles/audi/a4-b6'
+import { useConfig } from '../../stores/config'
+import { resolveSpec, SOURCES } from '../../vehicles/audi/a4-b6'
 
 export function IconButton({ label, on, className = '', children, ...p }: { label: string; on?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" className={`btn-icon ${on ? 'is-on' : ''} ${className}`} aria-label={label} title={label} aria-pressed={on} {...p}>{children}</button>
@@ -23,7 +24,8 @@ const STATUS: Record<Verification, { text: string; cls: string; help: string }> 
   UNKNOWN: { text: 'Not verified', cls: 'text-bad', help: 'No reliable value was found.' },
 }
 export function Status({ v }: { v: Verification }) { const s = STATUS[v]; return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs ${s.cls}`} title={s.help}><span className="h-1.5 w-1.5 rounded-full bg-current" />{s.text}</span> }
-export function SpecList({ specs, plain }: { specs: TechnicalSpecification[]; plain?: boolean }) {
+export function SpecList({ specs: raw, plain }: { specs: TechnicalSpecification[]; plain?: boolean }) {
+  const config = useConfig((s) => s.config), specs = raw.map((s) => resolveSpec(s, config))
   if (plain) return <dl className="space-y-1">{specs.map((s) => <div key={s.label} className="flex justify-between gap-3"><dt className="text-muted">{s.label}</dt><dd className="tabular-nums">{s.value}</dd></div>)}</dl>
   return <dl className="space-y-2">{specs.map((s) => <div key={s.label}><div className="flex items-baseline justify-between gap-3"><dt className="text-muted">{s.label}</dt><dd className="text-right font-medium tabular-nums">{s.verification === 'UNKNOWN' ? <Status v="UNKNOWN" /> : s.value}</dd></div><div className="flex justify-between gap-3 text-xs"><span className="text-muted">{s.note}</span>{s.verification !== 'UNKNOWN' && <Status v={s.verification} />}</div></div>)}</dl>
 }

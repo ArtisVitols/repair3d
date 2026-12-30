@@ -20,4 +20,6 @@
 
 Colours are linear reflectances in `engine/materials/library.ts`. A new material needs one line there; a unit test fails if a model uses an unknown one.
 
-**Adding a vehicle.** Create a folder below `src/vehicles` with the same exports as `audi/a4-b6/index.ts`. The engine and the interface currently import that index directly (`grep -rn "vehicles/audi" src` lists 15 files outside the data folder). A second vehicle therefore also needs a small registry that these files read instead of the fixed import. The mechanism code in `engine/assembly/kinematics.ts` is specific to a dual-rail cable regulator.
+**Service jobs and demonstrations.** Extra models (`workshop`, `chassis`, `brakes`, `sunroof`) load when a job names them and replace the simple parts. The car never moves: when it is lifted, the floor goes down. Drives, links and flexible hoses are computed from the motion channels, so a hose always follows its caliper. `validation.ts` rebuilds the car from the completed steps only and reports what is missing, open or unchecked. Details and traps are in [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
+
+**Adding a vehicle.** Create a folder below `src/vehicles` with the same exports as `audi/a4-b6/index.ts`. The engine and the interface currently import that index directly (`grep -rn "vehicles/audi" src` lists 23 files outside the data folder). A second vehicle therefore also needs a small registry that these files read instead of the fixed import. The mechanism code in `engine/assembly/kinematics.ts` is specific to a dual-rail cable regulator.

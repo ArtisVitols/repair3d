@@ -2,7 +2,7 @@
 
 Interactive 3D repair guide for one car: **Audi A4 Avant B6, platform 8E5, 2004, 1.9 TDI 96 kW**. Everything runs locally in the browser. No account, API key or backend is needed.
 
-The front left door is the detailed assembly: window frame, glass, cable regulator, motor, lock, trim and every fastener are separate parts that can be selected, exploded, isolated and animated.
+Detailed assemblies: front left door with window regulator, all four brakes, handbrake, power steering, engine bay with filters and belt drive, sunroof and water drains. Every part can be selected, exploded, isolated and animated. The car can be raised on a two-post lift.
 
 > **Prototype.** This is not Audi service information. Every step and value carries a status (verified, reference-based, illustrative, not verified). Read [Check on the real car](#check-on-the-real-car) before using any of it on a vehicle.
 
@@ -30,12 +30,38 @@ npm run dev        # http://localhost:5173
 - **Look around:** drag to orbit, wheel or pinch to zoom, right-drag or two fingers to pan. Click a part to select it, double-click to zoom to it.
 - **Operate the car:** *Vehicle* menu (doors, bonnet, tailgate, window, seats, luggage cover, load floor, spare wheel).
 - **Window regulator:** *Show mechanism* in the right panel.
-- **Repairs:** pick a procedure in the left panel. Steps can be played, scrubbed, repeated and jumped to in any order.
+- **Repairs:** pick a job in the left panel or search by part, symptom or part number. Steps can be played, scrubbed, repeated and jumped to in any order. *Check my work* lists everything that is still open.
+- **Demonstrations** ("How brakes work", "How power steering works", …): move pedal, steering wheel or handbrake, choose a fault, open the parts.
+- **Diagnose:** from a symptom to possible causes. It never states a diagnosis.
+- **Service book:** entries and intervals, stored only in this browser, with export and import.
+- **Settings → vehicle:** engine code, drive, gearbox, brake PR codes, sunroof. Brake values follow the PR code.
 - **Direct link to a step:** `http://localhost:5173/#replace-regulator/17`
 
 Keyboard: `1`–`7` views (front 3/4, front, left, rear, right, top, driver), arrow keys orbit (in a repair: previous / next step), `+` `-` zoom, `Space` play or pause, `R` reset (outside a repair), `Esc` clear selection or leave the repair.
 
 ## Procedures
+
+### Maintenance, brakes, steering and water
+
+54 jobs in 11 categories; side variants are chosen inside the job. All of them are for learning. **Brake, steering and suspension jobs are not meant as instructions for a real car.**
+
+| Category | Jobs |
+| --- | --- |
+| Engine and lubrication | Oil and filter change, oil level, turbocharger, intake manifold, recirculation valve, charge air hoses |
+| Filters and maintenance | Air, pollen and diesel filter, draining water, general inspection |
+| Wheels and tyres | Remove and fit a wheel |
+| Suspension | Rear shock absorber, spring, track rod, coupling rod |
+| Front brakes | Pads, discs and pads, complete service, caliper, carrier, guide pins |
+| Rear brakes | Pads, discs and pads, complete service, caliper, carrier |
+| Brake hydraulics | Caliper and hose inspection, bleeding |
+| Parking brake | Inspection, adjustment, caliper lever, cables, test |
+| Steering | Fluid, reservoir, belt, pump, hoses, bleeding, rack inspection, rack overview, final checks |
+| Sunroof | Drain inspection and cleaning |
+| Water drainage | Plenum chamber, drains, filter housing seal, water ingress, wet carpets |
+
+15 demonstrations: oil circulation, dipstick, turbocharger, three filters, filter comparison, brakes, measuring discs and pads, handbrake, rear axle, power steering, belt drive, sunroof drains, plenum chamber.
+
+### Front left door
 
 | Procedure | Steps | Basis |
 | --- | --- | --- |
@@ -60,20 +86,9 @@ Keyboard: `1`–`7` views (front 3/4, front, left, rear, right, top, driver), ar
 
 Xenon headlights are not covered.
 
-## Check on the real car
+## Known issues
 
-1. **Bolt 8 of the window frame.** The manual gives 10 Nm in one place and 32 Nm in another. The app shows the conflict and no value.
-2. **Bolt 10:** 10 Nm appears only in the procedure text, not in the bolt list.
-3. **Drive sizes.** Motor bolts are T30 in the manual but T25 in the 2007-car guide. Frame bolts are T45 or T40 depending on the source. The glass bolts are hexagon socket, size not stated.
-4. **Door trim:** screw count, drive and clip positions of a 2004 car. The factory page for the trim was not accessible.
-5. **Part number** for this VIN. 8E0 837 461 B/C is a candidate, not a confirmed match.
-6. **Side airbag wiring** and any door sensors fitted to this car.
-7. **Cable routing, winding direction and tension.** What the app shows is the principle.
-8. **Engine code** (AVF or AWX) and equipment.
-9. **Rear light:** which bulb sits in which holder. No source shows the order.
-10. **Front fog light bulb:** H11 comes from a bulb list; the manual names no type. The bolt drive is not stated either.
-11. **Headlight chambers:** dipped beam in the middle and main beam inside, read from photographs only.
-12. **Lamp bolts:** the T30 (headlight) and 8 mm (rear light) sizes come from guides that also cover other A4s. Bolt positions in the model are illustrative.
+Some values and positions are not confirmed for this car. Before working on a vehicle, go through the checklist in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). It also lists what is simplified or missing.
 
 ## Structure
 
@@ -87,6 +102,6 @@ scripts/optimization/ GLB compression
 tests/unit, tests/e2e
 ```
 
-To add a repair, add steps to `repairs/segments.ts` (door) or `repairs/lights.ts` (lamps) and list them in `repairs/index.ts`. The unit tests check that all part, tool and source ids exist, that "verified" steps cite the manual, and that a complete repair ends with everything refitted. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [RESEARCH.md](RESEARCH.md) and [PROGRESS.md](PROGRESS.md).
+To add a repair, add steps to `repairs/segments.ts` (door), `repairs/lights.ts` (lamps) or `repairs/service/` (everything else) and list them in `repairs/index.ts`. The unit tests check that all part, tool and source ids exist, that "verified" steps cite the manual, and that a complete repair ends with everything refitted. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md), [RESEARCH.md](RESEARCH.md) and [PROGRESS.md](PROGRESS.md).
 
 Audi, A4 and the four rings are trademarks of Audi AG. This project is not affiliated with or endorsed by Audi.

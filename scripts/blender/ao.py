@@ -1,16 +1,22 @@
 """Ambient occlusion baked with Cycles into a vertex attribute (_AO, 1 = fully occluded) of the raw GLBs.
-blender -b -P scripts/blender/ao.py -- <raw dir>
+blender -b -P scripts/blender/ao.py -- <raw dir> <file>...   files named together shade each other
 
 Parts are baked in the state in which they are looked at: opening panels without the body, the door trim apart
 from the door shell, regulator parts and fasteners one by one.  Groups are set far apart so one bake does all."""
 import bpy, json, os, re, struct, sys, time
 import numpy as np
-raw = sys.argv[sys.argv.index('--') + 1]; FILES = ['exterior', 'interior', 'engine', 'door', 'tools']; t0 = time.time()
-CLEAR = {'glass', 'glass_privacy', 'glass_edge', 'lens', 'lens_ball', 'lamp_clear', 'bulb', 'bulb_glass', 'frit', 'marking', 'display', 'flat'}
+raw, *FILES = sys.argv[sys.argv.index('--') + 1:]; t0 = time.time()
+CLEAR = {'glass', 'glass_privacy', 'glass_edge', 'lens', 'lens_ball', 'lamp_clear', 'bulb', 'bulb_glass', 'frit', 'marking', 'display', 'flat', 'wet', 'water', 'plastic_clear'}
 TRIM = r'door_fl__(trim_panel|interior_handle|pull_handle|switch_pack|trim_strip|trim_clip_\d+)$'
 SHELL = r'door_fl__(inner_shell|window_frame|window_seal|mirror|lock|window_motor|speaker|exterior_handle_mechanism|outer_skin|outer_handle|bolt_cap)$'
-LATE = r'(door_fl__(window_motor|speaker|lock|exterior_handle_mechanism)|cargo_cover.*|cargo_floor|vehicle_tools|engine_cover|hoses|engine_wiring)$'      # removable: they receive shade but cast none
+LATE = r'(door_fl__(window_motor|speaker|lock|exterior_handle_mechanism)|cargo_cover.*|cargo_floor|vehicle_tools|engine_cover.*|plenum_cover|plenum_debris_.|battery_cables|engine_wiring|undertray.*|underbody_covers|sunroof_shade)$'      # removable: they receive shade but cast none
+# service parts leave their place during a procedure, so each is baked on its own
+ALONE = r'(brake_[fr][lr]__|wheel_bolt_|lift_|drain_pan|wet_|oil_filter_(cap|seal|element)|oil_filler_cap|dipstick$|drain_(plug|washer|hose|outlet|clips|channel)|air_filter_(element|cover|screw)|maf_sensor|fuel_(filter$|filter_inside|filter_drain|filter_valve|filter_clip|valve|clamp|hose)|pollen_|poly_belt|ps_(pump|pulley|hose|clamp|pressure|rack|reservoir_cap)|brake_fluid_cap|plenum_(drain|debris)|undertray|sunroof_(glass|screw|motor|pinion|emergency)|handbrake_|tie_rod|rack_|damper_|front_spring|strut_mount|belt_|tensioner_|camshaft|rockers|unit_injectors|turbo_(shaft|nozzle|unison|vane|gasket|nut|return|bracket|oil_return)|exhaust_(gasket|nut|heat)|intake_(bolt|gasket|soot|clip)|egr_(bolt|nut|gasket|oring|plunger|pipe)|flap_(plate|rod)|charge_clip)'
 def group(n):
+    if re.match(r'turbo(charger|_actuator|_lever)', n): return 'turbo'
+    if re.match(r'intake_manifold|egr_valve|flap_actuator', n): return 'intake'
+    if re.match(ALONE, n): return n.split('@')[0] if n.startswith('wet_') else n
+    if re.match(r'(sunroof|chassis)', n) or FILES == ['chassis']: return FILES[0]
     if re.match(TRIM, n): return 'trim'
     if re.match(SHELL, n): return 'shell'
     if n.startswith('door_fl__') or n.startswith('tool_') or n.startswith('strut_') or n in ('cargo_floor', 'spare_wheel'): return n
@@ -57,7 +63,7 @@ def put(k, P):      # parts of a few centimetres are enlarged to 0.4 m, so their
     c = (box[k][0] + box[k][1]) / 2; e = np.ptp(np.array(box[k]), axis=0).max(); return (P - c) * (.4 / e if e < .06 else 1) + c + place[k]
 sets = {l: [(g, p, put(k, P), N, I) for k, g, p, P, N, I in v] for l, v in sets.items()}
 
-sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 40; sc.cycles.use_denoising = False
+sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 40 if 'exterior' in FILES else 32; sc.cycles.use_denoising = False
 if not sc.world: sc.world = bpy.data.worlds.new('w')
 sc.world.light_settings.distance = .32
 def mesh(items, name):
@@ -69,7 +75,7 @@ def mesh(items, name):
 def bake(ob, n):
     bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob; bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
     c = np.empty(n * 4, 'f4'); ob.data.color_attributes['ao'].data.foreach_get('color', c); return np.clip(c.reshape(-1, 4)[:, 0], 0, 1)
-main = mesh(sets[False], 'main'); a = bake(*main); print(f'main {time.time() - t0:.0f}s', flush=True); late = mesh(sets[True], 'late'); b = bake(*late)
+main = mesh(sets[False], 'main'); a = bake(*main); print(f'main {time.time() - t0:.0f}s', flush=True); b = bake(*mesh(sets[True], 'late')) if sets[True] else np.empty(0, 'f4')
 def unbury(P, I, v):
     """Vertices inside another part say nothing about the visible surface around them: take their neighbours' value."""
     w = np.unique(np.round(P * 2e4).astype(int), axis=0, return_inverse=True)[1].ravel(); n = w.max() + 1; hid = np.bincount(w, v < .015, n) == np.bincount(w, None, n); x = np.bincount(w, v, n) / np.bincount(w, None, n); J = w[I]; E = np.concatenate([J[:, :2], J[:, 1:], J[:, ::2]]); E = np.concatenate([E, E[:, ::-1]])

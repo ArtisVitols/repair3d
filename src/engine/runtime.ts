@@ -1,10 +1,13 @@
 import { Vector3 } from 'three'
-import type { ChannelId, RepairProcedure } from '../types'
+import type { ChannelId, Condition, RepairProcedure } from '../types'
 import { useApp } from '../stores/app'
 import { useRepair } from '../stores/repair'
-import { COMPONENTS, GROUP_EXPLODE, OPEN_ANGLE, PROCEDURES, partInfo } from '../vehicles/audi/a4-b6'
-import { Channels } from './animation/channels'
+import { COMPONENTS, drives, FLEXIBLE, floorAt, NEW, GROUP_EXPLODE, OPEN_ANGLE, PROCEDURES, partInfo, plenumFluids, procedureFluids, SIMULATIONS, SYSTEM_EXPLODE } from '../vehicles/audi/a4-b6'
+import { Channels, restOf } from './animation/channels'
+import { followFloor } from './camera/ground'
+import { NO_FLUID, type FluidFrame, type Params, type Simulation } from './systems/types'
 import { evaluate, ownedChannels, stepDuration, type AssemblyState } from './animation/timeline'
+import { validate } from './validation'
 import { VehicleRig, type RigPose } from './assembly/rig'
 
 const rad = (d: number) => (d * Math.PI) / 180
@@ -42,10 +45,17 @@ export function explodeOffsets(door: number, regulator: number, layered: boolean
 
 export const channels = new Channels()
 export const rig = new VehicleRig(partInfo, HINGES)
+for (const [id, f] of Object.entries(FLEXIBLE)) rig.flexible.set(id, f)
 export const procedureById = (id: string | null): RepairProcedure | null => PROCEDURES.find((p) => p.id === id) ?? null
 
 /** Mutable frame state shared by the viewport helpers (labels, arrows, tool). Never read by React. */
-export const frame = { state: null as AssemblyState | null, pose: null as RigPose | null, travel: 0, moving: true, dirty: true, drumSpin: 0, blend: 1, lights: 0 }
+export const frame = { state: null as AssemblyState | null, pose: null as RigPose | null, travel: 0, moving: true, dirty: true, drumSpin: 0, blend: 1, lights: 0, floor: 0, fluids: NO_FLUID as FluidFrame, sim: null as Simulation | null, params: {} as Params, clock: 0, /** crankshaft angle, radians */ turn: 0 }
+let simConditions: Record<string, Condition> = {}
+/** Wear state of a part: chosen by the user, a fault scenario or the running procedure. Spare parts are new. */
+export function conditionOf(id: string): Condition | undefined {
+  if (id.endsWith(NEW)) return 'NEW'
+  return simConditions[id] ?? useApp.getState().conditions[id] ?? procedureById(useRepair.getState().procedure)?.conditions?.[id]
+}
 const listeners = new Set<() => void>()
 export const onInvalidate = (f: () => void) => { listeners.add(f); return () => void listeners.delete(f) }
 /** Request a new frame (the canvas renders on demand). */
@@ -56,6 +66,14 @@ let blendFrom: Record<string, number> = {}, blendTime = 0.55
 export function glide(seconds = 0.55) { blendTime = seconds; blendFrom = { ...(frame.pose?.removed ?? {}) }; frame.blend = 0; invalidate() }
 
 const explodeMap = new Map<string, Vector3>()
+/** Completion check of the open job. */
+export function checkWork() {
+  const r = useRepair.getState(), p = procedureById(r.procedure)
+  if (!p) return
+  const report = validate(p, r.done[p.id] ?? {}, r.finished), fine = !report.some((i) => i.level === 'bad')
+  r.set({ report, ...(fine ? { finished: { ...r.finished, [p.id]: true as const } } : {}) })
+}
+
 let cacheKey = '', cached: AssemblyState | null = null
 
 function advanceRepair(dt: number): AssemblyState | null {
@@ -68,13 +86,29 @@ function advanceRepair(dt: number): AssemblyState | null {
     if (time >= end) {
       const done = { ...r.done, [p.id]: { ...r.done[p.id], [p.steps[r.index].id]: true as const } }
       if (r.autoplay && r.index < p.steps.length - 1) { r.set({ done, index: r.index + 1, time: 0 }); useApp.getState().set({ camera: { preset: p.steps[r.index + 1].camera, nonce: useApp.getState().camera.nonce + 1 } }); time = 0 }
-      else r.set({ done, time: end, playing: false })
+      else { r.set({ done, time: end, playing: false }); if (r.index === p.steps.length - 1) checkWork() }
     } else r.set({ time })
   }
   const s = useRepair.getState(), key = `${s.procedure}|${s.index}|${s.time}`
   if (key !== cacheKey || !cached) { cached = evaluate(p, s.index, s.time); cacheKey = key }
   return cached
 }
+
+let copied = 0
+const NONE: Params = {}, NO_CONDITIONS: Record<string, Condition> = {}
+/** Advance a demonstration. Its numbers live in `frame.params`; the store gets a copy ten times a second for the panel. */
+function stepSimulation(s: Simulation, dt: number): boolean {
+  const a = useApp.getState(), playing = a.sim.playing
+  if (playing) s.step?.(frame.params, dt * (a.sim.slow ? 0.25 : 1))
+  s.derive?.(frame.params)
+  simConditions = s.conditions?.(frame.params) ?? NO_CONDITIONS
+  const ch = s.channels(frame.params)
+  for (const id in ch) channels.snap(id as ChannelId, ch[id as ChannelId]!)
+  copied += dt
+  if (copied > 0.1 && playing && s.step) { copied = 0; a.set({ sim: { ...a.sim, values: { ...frame.params } } }) }
+  return playing && !!s.step
+}
+export const simulationById = (id: string | null) => SIMULATIONS.find((s) => s.id === id) ?? null
 
 /** One simulation tick. Returns true when another frame is needed. */
 export function tick(dt: number): boolean {
@@ -83,7 +117,7 @@ export function tick(dt: number): boolean {
   frame.state = state
   const active = procedureById(useRepair.getState().procedure)
   if (state && active) for (const id of ownedChannels(active)) {
-    const v = state.channels[id] ?? 0
+    const v = state.channels[id] ?? restOf(id)
     if (frame.blend < 1) channels.setTarget(id, v); else channels.snap(id, v)
   }
   const m = app.mechanism
@@ -101,6 +135,8 @@ export function tick(dt: number): boolean {
     } else if (m.broken && m.effort) { frame.drumSpin += dt * 6 * m.effort * (m.slow ? 0.25 : 1); demo = true }
   }
   if (!m.broken) frame.drumSpin = 0
+  if (!frame.sim) simConditions = NO_CONDITIONS
+  if (frame.sim) demo = stepSimulation(frame.sim, dt) || demo
   const moving = channels.step(dt)
   if (frame.blend < 1) frame.blend = Math.min(1, frame.blend + dt / blendTime)
   const k = frame.blend * frame.blend * (3 - 2 * frame.blend)
@@ -111,14 +147,26 @@ export function tick(dt: number): boolean {
   const hinges: Record<string, number> = {}
   for (const [node, ch] of Object.entries(HINGE_CHANNEL)) hinges[node] = channels.get(ch)
   const door = Math.max(channels.get('explode_door'), state?.explode.door ?? 0), reg = Math.max(channels.get('explode_regulator'), state?.explode.regulator ?? 0)
-  const pose: RigPose = { removed, window: channels.get('window_fl'), frozen: state?.frozen ?? {}, explode: explodeOffsets(door, reg, app.explodeScope === 'layers', explodeMap), hinges, drumSpin: frame.drumSpin }
+  const explode = explodeOffsets(door, reg, app.explodeScope === 'layers', explodeMap), sys = Math.max(channels.get('explode_system'), state?.explode.system ?? 0)
+  if (sys > 0) for (const c of COMPONENTS) if (c.explode && !c.id.startsWith('door_fl__') && (SYSTEM_EXPLODE[app.explodeScope]?.includes(c.parent) || (state && !!state.explode.system && active?.steps.some((s) => s.parts.includes(c.id))))) explode.set(c.id, new Vector3(...c.explode).multiplyScalar(sys))
+  frame.floor = floorAt(channels.get('lift'))
+  frame.clock += dt
+  const get = (id: ChannelId) => channels.get(id), running = channels.get('engine_run')
+  frame.turn = running > 0 ? (frame.turn + dt * running * (app.sim.slow ? 0.8 : 3.2) * (frame.params.speed ?? 1) * Math.PI) % (Math.PI * 2 * 1000) : 0
+  const moves = drives({ get, sim: frame.sim ? frame.params : NONE, removed, turn: frame.turn, condition: conditionOf }), extra = frame.sim?.drives?.(frame.params)
+  if (extra) for (const [id, d] of Object.entries(extra)) moves.set(id, d)
+  const pose: RigPose = { removed, window: channels.get('window_fl'), frozen: state?.frozen ?? {}, explode, hinges, drumSpin: frame.drumSpin, floor: frame.floor, drives: moves }
+  const sf = frame.sim?.fluids?.(frame.params)
+  frame.fluids = frame.sim ? { ...NO_FLUID, ...sf } : active?.group === 'service' ? (active.system === 'drainage' ? plenumFluids : procedureFluids)(get, frame.floor, removed) : NO_FLUID
+  followFloor(frame.floor)
   frame.pose = pose
   frame.travel = pose.window
   frame.lights = channels.get('lights')
   rig.apply(pose)
   aimStruts()
   shapeCover(channels.get('cargo_cover'))
-  const again = moving || demo || frame.blend < 1 || useRepair.getState().playing
+  const flowing = frame.fluids.rain > 0 || frame.fluids.flows.some((f) => f.rate > 0) || frame.fluids.streams.some((f) => f.rate > 0)
+  const again = moving || demo || flowing || running > 0 || frame.blend < 1 || useRepair.getState().playing
   frame.moving = again
   return again
 }

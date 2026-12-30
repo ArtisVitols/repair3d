@@ -4,10 +4,16 @@ export interface Channel { value: number; velocity: number; target: number; /** 
 
 const STROKES: Record<ChannelId, number> = {
   door_fl: 1.1, door_fr: 1.1, door_rl: 1.1, door_rr: 1.1, hood: 1.6, tailgate: 2.2, window_fl: 3.2,
-  seat_l: 1.1, seat_r: 1.1, cargo_cover: 2.2, cargo_floor: 1.3, lights: 0.25, explode_door: 1.2, explode_regulator: 1.2,
+  seat_l: 1.1, seat_r: 1.1, cargo_cover: 2.2, cargo_floor: 1.3, lights: 0.25, explode_door: 1.2, explode_regulator: 1.2, explode_system: 1.4,
+  lift: 6, steer: 2.2, engine_run: 0.8, brake_pedal: 0.7, handbrake: 0.9, sunroof_slide: 3, sunroof_tilt: 1.4,
+  piston_fl: 1.5, piston_fr: 1.5, piston_rl: 1.5, piston_rr: 1.5, brake_open: 0.2, brake_fluid: 1.5, brake_bleed: 0.4,
+  oil_drain: 0.4, oil_sump: 3, oil_pan: 3, oil_fill: 0.4, oil_dirt: 1.5, steering_open: 0.2, steering_fluid: 1.5, belt_slack: 0.8, fuel_drain: 0.4, water_test: 0.4, egr_vacuum: 0.9, turbo_fill: 0.4, spring_rl: 3, spring_rr: 3, axle_rl: 5, axle_rr: 5,
 }
+/** Resting values of channels that do not rest at zero: steering straight ahead, fluids filled. */
+export const REST: Partial<Record<ChannelId, number>> = { steer: 0.5, oil_sump: 1, oil_dirt: 0.1, brake_fluid: 1, steering_fluid: 1 }
+export const restOf = (id: ChannelId) => REST[id] ?? 0
 /** Window and lamps move at near constant speed; everything else swings with inertia. */
-const LINEAR = new Set<ChannelId>(['window_fl', 'lights'])
+const LINEAR = new Set<ChannelId>(['window_fl', 'lights', 'lift', 'sunroof_slide'])
 
 /**
  * Motion channels: one scalar per movable thing, driven by a trapezoidal velocity profile that is recomputed
@@ -17,13 +23,13 @@ const LINEAR = new Set<ChannelId>(['window_fl', 'lights'])
 export class Channels {
   readonly map: Record<ChannelId, Channel>
   constructor() {
-    this.map = Object.fromEntries(Object.entries(STROKES).map(([k, stroke]) => [k, { value: 0, velocity: 0, target: 0, stroke }])) as Record<ChannelId, Channel>
+    this.map = Object.fromEntries(Object.entries(STROKES).map(([k, stroke]) => [k, { value: restOf(k as ChannelId), velocity: 0, target: restOf(k as ChannelId), stroke }])) as Record<ChannelId, Channel>
   }
   get(id: ChannelId) { return this.map[id].value }
   target(id: ChannelId) { return this.map[id].target }
   setTarget(id: ChannelId, t: number) { this.map[id].target = Math.min(1, Math.max(0, t)) }
   snap(id: ChannelId, v: number) { const c = this.map[id]; c.value = c.target = Math.min(1, Math.max(0, v)); c.velocity = 0 }
-  reset() { for (const id in this.map) this.map[id as ChannelId].target = 0 }
+  reset() { for (const id in this.map) this.map[id as ChannelId].target = restOf(id as ChannelId) }
 
   /** Advance by dt seconds; returns true while anything is still moving. */
   step(dt: number): boolean {

@@ -8,21 +8,25 @@ import { RepairPanel } from './components/repair/RepairPanel'
 import { BottomBar } from './components/inspection/BottomBar'
 import { MechanismPanel } from './components/inspection/MechanismPanel'
 import { Viewport } from './components/viewport/Viewport'
-import { startProcedure } from './engine/actions'
+import { DiagnosePage } from './components/diagnose/DiagnosePage'
+import { SimulationPanel } from './components/inspection/SimulationPanel'
+import { MaintenancePage } from './components/maintenance/MaintenancePage'
+import { applyEquipment, openSimulation, startProcedure } from './engine/actions'
 import { useIsWide } from './hooks/useIsWide'
 
 export function App() {
   const mode = useApp((s) => s.mode), left = useApp((s) => s.leftOpen), right = useApp((s) => s.rightOpen), selected = useApp((s) => s.selected), mechanism = useApp((s) => s.mechanism.open)
-  const wide = useIsWide()
+  const page = useApp((s) => s.page), sim = useApp((s) => !!s.sim.id), wide = useIsWide()
   useShortcuts()
-  useEffect(() => { // deep link: #procedure-id/step
-    const [id, step] = location.hash.slice(1).split('/')
+  useEffect(() => { void applyEquipment() }, [])
+  useEffect(() => { // deep links: #procedure-id/step and #demo/id/scenario
+    const [id, step, extra] = location.hash.slice(1).split('/')
     if (!id) return
-    const stop = useApp.subscribe((s) => { if (s.loaded.engine) { stop(); startProcedure(id, Math.max(0, Number(step || 1) - 1)) } })
+    const stop = useApp.subscribe((s) => { if (s.loaded.engine) { stop(); if (id === 'demo') void openSimulation(step, extra); else void startProcedure(id, Math.max(0, Number(step || 1) - 1)) } })
     return stop
   }, [])
   const repairing = mode === 'repair'
-  const showInfo = wide ? right && !(repairing && !selected) : !!selected && !repairing
+  const diagnosing = page === 'diagnose', showInfo = wide ? right && !((repairing || sim || diagnosing) && !selected) : !!selected && !repairing && !sim && !diagnosing
   return (
     <div className="flex h-dvh flex-col">
       <Header />
@@ -31,10 +35,15 @@ export function App() {
         <main className="relative flex min-w-0 flex-1 flex-col">
           <div className="relative min-h-0 flex-1"><Viewport />{mechanism && <MechanismPanel />}</div>
           {!wide && repairing && <RepairPanel compact />}
+          {!wide && sim && <SimulationPanel compact />}
+          {!wide && diagnosing && !sim && <DiagnosePage compact />}
           <BottomBar />
         </main>
         {wide && repairing && !selected && right && <RepairPanel />}
+        {wide && sim && !selected && right && <SimulationPanel />}
+        {wide && diagnosing && !sim && !selected && <DiagnosePage />}
         {showInfo && <InfoPanel drawer={!wide} />}
+        {page === 'maintenance' && <MaintenancePage />}
       </div>
     </div>
   )

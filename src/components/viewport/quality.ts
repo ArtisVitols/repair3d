@@ -37,9 +37,12 @@ class QualityGovernor {
     this.view.copy(_camera.matrixWorld)
     const want = active || moved ? this.moving : max
     window.clearTimeout(this.rest)
-    if (Math.abs(gl.getPixelRatio() - want) > 1e-3) { gl.setPixelRatio(want); invalidate() }
+    if (Math.abs(gl.getPixelRatio() - want) > 1e-3) { this.next = want; invalidate(); this.rest = window.setTimeout(invalidate, 120) }
     else if (want < max) this.rest = window.setTimeout(invalidate, 120)
   }
+  /** Changing the ratio clears the canvas, so it happens right before a frame is drawn and never after it. */
+  begin(gl: WebGLRenderer) { if (this.next && Math.abs(gl.getPixelRatio() - this.next) > 1e-3) gl.setPixelRatio(this.next); this.next = 0 }
+  private next = 0
   private view = new Matrix4()
 }
 export const quality = new QualityGovernor()

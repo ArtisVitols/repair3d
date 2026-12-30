@@ -1,4 +1,5 @@
 import type { ActionType, AnimationAction, ChannelId, RepairProcedure, RepairStep } from '../../types'
+import { restOf } from './channels'
 
 /** gap: 0 = tool on the part, 1 = fully withdrawn (hidden). */
 export interface ToolState { tool: string; target: string; gap: number; action: ActionType }
@@ -25,6 +26,8 @@ const LEAD = 0.22
 /** A fastener is out of its thread at this removal progress. */
 export const THREAD_END = 0.5
 /** Sub-assemblies whose window travel is frozen while they are off the car. */
+/** Lift and fluids move at an even pace. */
+const STEADY = new Set<ChannelId>(['lift', 'oil_sump', 'oil_pan', 'brake_fluid', 'steering_fluid'])
 const FREEZABLE = ['door_fl__regulator', 'door_fl__regulator__new']
 
 export const stepDuration = (s: RepairStep) => s.actions.reduce((m, a) => Math.max(m, a.at + a.duration), 0.5) + 0.35
@@ -60,7 +63,7 @@ function applyAction(state: AssemblyState, a: AnimationAction, time: number, liv
   const raw = clamp01(a.duration > 0 ? (time - a.at) / a.duration : 1)
   switch (a.type) {
     case 'PLAY_ANIMATION':
-      if (a.channel) { const from = a.from ?? state.channels[a.channel] ?? 0; state.channels[a.channel] = raw >= 1 ? (a.to ?? 1) : from + ((a.to ?? 1) - from) * ease(raw) }
+      if (a.channel) { const from = a.from ?? state.channels[a.channel] ?? restOf(a.channel); state.channels[a.channel] = raw >= 1 ? (a.to ?? 1) : from + ((a.to ?? 1) - from) * (STEADY.has(a.channel) ? raw : ease(raw)) }
       break
     case 'SET_TRANSPARENCY': for (const t of a.targets) { const from = state.opacity[t] ?? 1; state.opacity[t] = from + ((a.opacity ?? 0.25) - from) * raw } break
     case 'EXPLODE_ASSEMBLY': for (const t of a.targets) state.explode[t] = ease(raw) * (a.to ?? 1); break
@@ -79,13 +82,15 @@ const byTime = (s: RepairStep) => [...s.actions].sort((a, b) => a.at - b.at)
 
 /** Channels a procedure drives itself; the user cannot move them while it is open. */
 export function ownedChannels(p: RepairProcedure): ChannelId[] {
-  return [...new Set<ChannelId>(['door_fl', 'window_fl', ...(Object.keys(p.initial) as ChannelId[]), ...[...(p.completed ?? []), ...p.steps].flatMap((s) => s.actions.flatMap((a) => (a.channel ? [a.channel] : [])))])]
+  return [...new Set<ChannelId>([...(p.group === 'service' ? [] : ['door_fl', 'window_fl'] as ChannelId[]), ...(Object.keys(p.initial) as ChannelId[]), ...[...(p.completed ?? []), ...p.steps].flatMap((s) => s.actions.flatMap((a) => (a.channel ? [a.channel] : [])))])]
 }
 
 /** Assembly before the first step: replacement parts wait on the bench, a new regulator set to the travel of the old one. */
 function initialState(p: RepairProcedure): AssemblyState {
   const s: AssemblyState = { removed: {}, channels: { ...p.initial }, frozen: {}, opacity: {}, highlight: [], tool: null, explode: {} }
   for (const id of p.replaces ?? []) { s.removed[`${id}__new`] = 1; if (id === 'door_fl__regulator') s.frozen[`${id}__new`] = 0.5 }
+  for (const id of p.fitted ?? []) s.removed[`${id}__new`] = 0
+  for (const id of p.equipment ?? []) s.removed[id] = 1
   return s
 }
 
