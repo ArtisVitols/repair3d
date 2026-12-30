@@ -47,6 +47,19 @@ Keyboard: `1`–`7` views (front 3/4, front, left, rear, right, top, driver), ar
 | Replace regulator assembly (door already open) | 14 | Workshop manual |
 | Repair window regulator cables | 8 | **Demonstration only.** No verified rewinding instructions were found |
 
+### Light bulbs
+
+| Procedure | Steps | Basis |
+| --- | --- | --- |
+| Change headlight bulbs, left / right (dipped, main, side light, turn signal) | 18 each | Workshop manual, halogen headlights up to 10.2004 |
+| Change front fog light bulbs | 9 | Workshop manual; bulb type from a bulb list |
+| Change side turn signal bulbs | 7 | Workshop manual for the lamp; the bulb change itself is illustrative |
+| Change rear light bulbs (brake/tail, turn, reversing, rear fog) | 15 | Workshop manual, Avant |
+| Change number plate bulbs | 4 | Workshop manual |
+| Replace the upper brake light | 5 | Workshop manual, Avant. LED unit without single bulbs |
+
+Xenon headlights are not covered.
+
 ## Check on the real car
 
 1. **Bolt 8 of the window frame.** The manual gives 10 Nm in one place and 32 Nm in another. The app shows the conflict and no value.
@@ -57,6 +70,10 @@ Keyboard: `1`–`7` views (front 3/4, front, left, rear, right, top, driver), ar
 6. **Side airbag wiring** and any door sensors fitted to this car.
 7. **Cable routing, winding direction and tension.** What the app shows is the principle.
 8. **Engine code** (AVF or AWX) and equipment.
+9. **Rear light:** which bulb sits in which holder. No source shows the order.
+10. **Front fog light bulb:** H11 comes from a bulb list; the manual names no type. The bolt drive is not stated either.
+11. **Headlight chambers:** dipped beam in the middle and main beam inside, read from photographs only.
+12. **Lamp bolts:** the T30 (headlight) and 8 mm (rear light) sizes come from guides that also cover other A4s. Bolt positions in the model are illustrative.
 
 ## Structure
 
@@ -70,6 +87,6 @@ scripts/optimization/ GLB compression
 tests/unit, tests/e2e
 ```
 
-To add a repair, add steps to `repairs/segments.ts` and list them in `repairs/index.ts`. The unit tests check that all part, tool and source ids exist, that "verified" steps cite the manual, and that a complete repair ends with everything refitted. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [RESEARCH.md](RESEARCH.md) and [PROGRESS.md](PROGRESS.md).
+To add a repair, add steps to `repairs/segments.ts` (door) or `repairs/lights.ts` (lamps) and list them in `repairs/index.ts`. The unit tests check that all part, tool and source ids exist, that "verified" steps cite the manual, and that a complete repair ends with everything refitted. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [RESEARCH.md](RESEARCH.md) and [PROGRESS.md](PROGRESS.md).
 
 Audi, A4 and the four rings are trademarks of Audi AG. This project is not affiliated with or endorsed by Audi.

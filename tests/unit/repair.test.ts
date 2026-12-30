@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { evaluate, stepDuration } from '../../src/engine/animation/timeline'
-import { COMPONENT_MAP, GROUP_NAMES, NEW, PROCEDURES, REMOVAL, SOURCES, TOOLS } from '../../src/vehicles/audi/a4-b6'
+import { evaluate, ownedChannels, stepDuration } from '../../src/engine/animation/timeline'
+import { COMPONENT_MAP, GROUP_NAMES, NEW, PROCEDURES, REMOVAL, REPLACEABLE, SOURCES, TOOLS } from '../../src/vehicles/audi/a4-b6'
 
-const installed = (r: Record<string, number>) => Object.entries(r).filter(([k, v]) => v !== 0 && !k.startsWith('door_fl__regulator')).map(([k]) => k).filter((k) => !k.includes('trim_clip'))
+/** Everything that is not back in place, apart from old parts whose replacement is fitted. */
+const missing = (r: Record<string, number>, replaces: string[] = []) => Object.entries(r).filter(([k, v]) => v !== 0 && !k.includes('trim_clip') && !(replaces.includes(k) && r[k + NEW] === 0)).map(([k]) => k)
 
 describe.each(PROCEDURES)('$id', (p) => {
   it('is well-formed: ids, tools, sources and parts resolve', () => {
@@ -53,7 +54,9 @@ describe.each(PROCEDURES)('$id', (p) => {
 it('every complete repair ends with all parts refitted', () => {
   for (const p of PROCEDURES.filter((x) => x.kind === 'repair' && x.id !== 'exchange-regulator')) {
     const end = evaluate(p, p.steps.length - 1, Infinity)
-    expect(installed(end.removed), p.id).toEqual([])
+    expect(missing(end.removed, p.replaces), p.id).toEqual([])
+    for (const id of p.replaces ?? []) expect(end.removed[id], id).toBe(1)
+    for (const c of ownedChannels(p)) expect(end.channels[c] ?? 0, `${p.id}: ${c}`).toBe(0)
     expect(end.channels.door_fl ?? 0).toBe(0)
     expect(end.channels.window_fl ?? 0).toBe(0)
   }
@@ -66,4 +69,19 @@ it('keeps the contradiction about bolt 8 visible instead of choosing a torque', 
   const spec = step.specs!.find((s) => s.label === 'Bolt 8')!
   expect(spec.verification).toBe('UNKNOWN')
   expect(spec.note).toMatch(/10 Nm.*32 Nm/)
+})
+describe('light bulbs', () => {
+  const lights = PROCEDURES.filter((p) => p.group === 'lights')
+  it('covers every bulb of the car on both sides', () => {
+    expect(lights.flatMap((p) => p.replaces ?? []).sort()).toEqual([...REPLACEABLE].sort())
+    expect(REPLACEABLE.filter((x) => x.includes('bulb'))).toHaveLength(22)
+  })
+  it('never fits a new bulb before the old one is out, and names its type in that step', () => {
+    for (const p of lights) for (const id of p.replaces ?? []) {
+      const out = p.steps.findIndex((s) => s.actions.some((a) => a.targets.includes(id) && a.to === 1)), into = p.steps.findIndex((s) => s.actions.some((a) => a.targets.includes(id + NEW)))
+      expect(out, id).toBeGreaterThan(0); expect(into, id).toBeGreaterThanOrEqual(out)
+      if (id.includes('bulb')) expect(p.steps[into].specs?.length, id).toBeGreaterThan(0)
+    }
+  })
+  it('admits that the order of the rear bulbs is unknown', () => { for (const s of lights.find((p) => p.id === 'bulbs-rear')!.steps.filter((x) => x.id.includes('bulbs'))) expect(s.specs?.some((x) => x.verification === 'UNKNOWN')).toBe(true) })
 })

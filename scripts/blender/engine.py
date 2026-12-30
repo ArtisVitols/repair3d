@@ -13,8 +13,8 @@ def bay():
     # firewall and plenum
     Y = np.linspace(-.60, .60, 40); p += loft(BIW, [[(-1.175, y, .28), (-1.185, y, .70), (-1.185, y, .800), (-1.165, y, .806), (-1.160, y, .68), (-1.02, y, .67), (-1.03, y, .845)] for y in Y], closed_v=False, caps=False, angle=35); p += sweep('rubber', [(-1.175, y, .815 + .012 * math.cos(y * 2)) for y in Y], [(-.010, -.007), (.008, -.006), (.012, 0), (.008, .006), (-.010, .007)], up=(0, 0, 1))
     # lock carrier (front slam panel)
-    Yh = np.linspace(-.53, .53, 40); P = np.stack([front_x_(Yh) + .10, Yh, np.full(40, .662)], 1); p += sweep('plastic_black', P, [(-.018, -.055), (.010, -.055), (.012, .050), (.004, .058), (-.022, .058)], up=(0, 0, 1), angle=30); lk = A([-2.035, 0, .672]); p += box('steel_zinc', lk, (.050, .095, .014), .003) + tube('steel', [lk + A([0, -.014, .006]), lk + A([0, -.014, .030]), lk + A([0, .014, .030]), lk + A([0, .014, .006])], .004, 8)
-    for y in (-.42, -.18, .18, .42): p += cyl('steel_zinc', (float(front_x_(A([y]))[0]) + .10, y, .672), (float(front_x_(A([y]))[0]) + .10, y, .681), .009, 6)
+    Yh = np.linspace(-.375, .375, 40); P = np.stack([front_x_(Yh) + .10, Yh, np.full(40, .662)], 1); p += sweep('plastic_black', P, [(-.018, -.055), (.010, -.055), (.012, .050), (.004, .058), (-.022, .058)], up=(0, 0, 1), angle=30); lk = A([-2.035, 0, .672]); p += box('steel_zinc', lk, (.050, .095, .014), .003) + tube('steel', [lk + A([0, -.014, .006]), lk + A([0, -.014, .030]), lk + A([0, .014, .030]), lk + A([0, .014, .006])], .004, 8)
+    for y in (-.34, -.18, .18, .34): p += cyl('steel_zinc', (float(front_x_(A([y]))[0]) + .10, y, .672), (float(front_x_(A([y]))[0]) + .10, y, .681), .009, 6)
     return p + both(box('liner', (-1.52, .30, .24), (.95, .50, .012), .004))
 
 def front_x_(y): return B._FX(np.full(len(A(y)), .66)) + B._CF(np.abs(A(y)))
@@ -68,7 +68,7 @@ def air_box():
     for k in range(5): p += box('plastic_black', c + A([-.10 + k * .05, 0, .078]), (.008, .135, .006), .002)
     for x, y in ((-.10, .098), (.08, .108), (-.10, -.110), (.08, -.110)): p += box('steel', c + A([x, y, .004]), (.022, .004, .036), .001)
     # intake snorkel, air-mass meter and duct to the turbo
-    p += tube('plastic_black', spline([c + A([-.14, -.02, .03]), (-1.90, .40, .665), (-1.965, .34, .672)], .02), .038, 18) + cyl('plastic_black', c + A([.165, -.04, .035]), c + A([.235, -.05, .035]), .038, 28, .003) + box('plastic_grey', c + A([.205, -.05, .080]), (.030, .022, .022), .003)
+    p += cyl('plastic_black', (-1.835, .454, .664), (-1.790, .440, .665), .0405, 28, .003) + cyl('plastic_black', c + A([.165, -.04, .035]), c + A([.235, -.05, .035]), .038, 28, .003) + box('plastic_grey', c + A([.205, -.05, .080]), (.030, .022, .022), .003)
     d = spline([c + A([.235, -.05, .035]), (-1.385, .395, .672), (-1.33, .31, .640), (-1.345, .24, .53), (-1.36, .235, .46)], .008); rr = .036 + .0035 * np.sin(np.arange(len(d)) * 1.35) * (np.arange(len(d)) < len(d) * .6); return p + tube('rubber', d, rr, 20) + torus('steel', c + A([.232, -.05, .035]), (1, 0, 0), .039, .0025, 32, 6)
 
 def brake_reservoir():
@@ -89,8 +89,8 @@ def hood_inner():
     """Bonnet reinforcement frame and insulation; follows the outer skin."""
     def ribbed(q): return top(q[:, 0], q[:, 1]) - .034
     o = J_([(-1.99, .0), (-1.965, .30), (-1.88, .55), (-1.70, .655), (-1.20, .675), (-1.02, .655), (-1.10, .35), (-1.135, .0)]); hol = [rounded([(-1.86, .05), (-1.80, .44), (-1.60, .56), (-1.24, .58), (-1.21, .05)], .05, .02)]
-    q, t = triangulate(o, hol, .05); m = lambda q, t, mat, d: raw(mat, np.c_[q, top(q[:, 0], q[:, 1]) - d], np.c_[0 * q, -np.ones(len(q))], t); p = m(q, t, 'paint_shell', .038); h = hol[0]; n = len(h); a = np.c_[h, top(h[:, 0], h[:, 1]) - .038]; b = np.c_[offset2(h, .012), top(h[:, 0], h[:, 1]) - .014]; p += raw('paint_shell', np.concatenate([a, b]), np.tile([0, 0, -1.], (2 * n, 1)), [(i, (i + 1) % n, n + (i + 1) % n) for i in range(n)] + [(i, n + (i + 1) % n, n + i) for i in range(n)])
-    qi, ti = triangulate(offset2(h, .004), h=.05); p += m(qi, ti, 'foam', .020); n = len(o); p += both(Part()) ; a = np.c_[o, top(o[:, 0], o[:, 1]) - .038]; b = np.c_[offset2(o, -.02), top(o[:, 0], o[:, 1]) - .006]; p += raw('paint_shell', np.concatenate([a, b]), np.tile([0, 0, -1.], (2 * n, 1)), [(i, (i + 1) % n, n + (i + 1) % n) for i in range(n) if o[i, 1] > 1e-6 or o[(i + 1) % n, 1] > 1e-6] + [(i, n + (i + 1) % n, n + i) for i in range(n) if o[i, 1] > 1e-6 or o[(i + 1) % n, 1] > 1e-6])
+    q, t = triangulate(o, hol, .035); m = lambda q, t, mat, d: raw(mat, np.c_[q, top(q[:, 0], q[:, 1]) - d], np.c_[0 * q, -np.ones(len(q))], t); p = m(q, t, 'paint_shell', .038); h = hol[0]; n = len(h); a = np.c_[h, top(h[:, 0], h[:, 1]) - .038]; b = np.c_[offset2(h, .012), top(h[:, 0], h[:, 1]) - .021]; p += raw('paint_shell', np.concatenate([a, b]), np.tile([0, 0, -1.], (2 * n, 1)), [(i, (i + 1) % n, n + (i + 1) % n) for i in range(n)] + [(i, n + (i + 1) % n, n + i) for i in range(n)])
+    qi, ti = triangulate(offset2(h, .004), h=.035); p += m(qi, ti, 'foam', .026); n = len(o); p += both(Part()) ; a = np.c_[o, top(o[:, 0], o[:, 1]) - .038]; b = np.c_[offset2(o, -.02), top(o[:, 0], o[:, 1]) - .013]; p += raw('paint_shell', np.concatenate([a, b]), np.tile([0, 0, -1.], (2 * n, 1)), [(i, (i + 1) % n, n + (i + 1) % n) for i in range(n) if o[i, 1] > 1e-6 or o[(i + 1) % n, 1] > 1e-6] + [(i, n + (i + 1) % n, n + i) for i in range(n) if o[i, 1] > 1e-6 or o[(i + 1) % n, 1] > 1e-6])
     p = both(p); k = float(top(A([-1.985]), A([0.]))[0]); return p + tube('steel', [(-1.985, -.016, k - .036), (-1.990, -.016, k - .066), (-1.990, .016, k - .066), (-1.985, .016, k - .036)], .0042, 8)
 def J_(p): return resample(rounded(p, .06, .02, closed=False), .02)
 

@@ -17,6 +17,8 @@ const SETUPS: Record<LightingId, Setup> = {
       { pos: [9, 3, 0], size: [6, 2], i: 2.2, color: '#fff3e4' },
       { pos: [0, 0.9, 9], size: [14, 0.5], i: 0.9 },
       { pos: [0, 0.9, -9], size: [14, 0.5], i: 0.9 },
+      { pos: [-9, 0.7, 0], size: [9, 0.6], i: 1.1 },
+      { pos: [9, 0.7, 0], size: [9, 0.6], i: 0.8 },
     ],
   },
   workshop: {
@@ -51,7 +53,7 @@ export function buildEnvironment(renderer: THREE.WebGLRenderer, id: LightingId):
   const s = SETUPS[id]
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(s.ambient)
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 32), new THREE.MeshBasicMaterial({ color: id === 'workshop' ? '#4a4e52' : '#0d0f11' }))
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 32), new THREE.MeshBasicMaterial({ color: id === 'workshop' ? '#4a4e52' : id === 'studio' ? '#33373c' : '#0d0f11' }))
   floor.rotation.x = -Math.PI / 2
   floor.position.y = -0.6
   scene.add(floor)

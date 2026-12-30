@@ -79,7 +79,8 @@ def outward(P, N, I):
         L = M
     isl = L[J[:, 0]]; E = np.sort(np.concatenate([J[:, :2], J[:, 1:], J[:, ::2]]), 1); _, e, c = np.unique(E, axis=0, return_inverse=True, return_counts=True); op = (c[e.ravel()] == 1).reshape(3, -1).sum(0)
     k = np.unique(isl, return_inverse=True)[1].ravel(); n = np.bincount(k); cen = np.stack([np.bincount(k, P[I].mean(1)[:, q]) / n for q in range(3)], 1)[k]; T = P[I] - cen[:, None]; vol = np.bincount(k, np.einsum('ij,ij->i', T[:, 0], np.cross(T[:, 1], T[:, 2])))
-    bad = ((vol < 0) & (np.bincount(k, op) < .06 * n * 3))[k]
+    av = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); lean = np.linalg.norm(np.stack([np.bincount(k, av[:, q]) for q in range(3)], 1), axis=1) / (np.bincount(k, np.linalg.norm(av, axis=1)) + 1e-12)      # 0 for a closed body, near 1 for a dished sheet, which has no inside
+    bad = ((vol < 0) & (np.bincount(k, op) < .06 * n * 3) & (lean < .5))[k]
     if not bad.any(): return N, I, 0
     I = I.copy(); I[bad] = I[bad][:, ::-1]; N = N.copy(); v = np.unique(I[bad]); N[v] *= -1; return N, I, len(np.unique(k[bad]))
 

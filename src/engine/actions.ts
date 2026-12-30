@@ -2,7 +2,7 @@ import type { ChannelId } from '../types'
 import { initialLayers, useApp, type InspectionMode } from '../stores/app'
 import { useRepair } from '../stores/repair'
 import { ASSEMBLIES, leaves, NEW } from '../vehicles/audi/a4-b6'
-import { stepDuration } from './animation/timeline'
+import { ownedChannels, stepDuration } from './animation/timeline'
 import { focusOn, goTo, presetById } from './camera/controller'
 import { channels, frame, glide, invalidate, procedureById } from './runtime'
 
@@ -136,12 +136,12 @@ export function replayStep() { glide(); useRepair.getState().set({ time: 0, play
 export function restartProcedure() { const r = useRepair.getState(); r.set({ done: { ...r.done, [r.procedure ?? '']: {} } }); goStep(0, false) }
 export function scrub(time: number) { useRepair.getState().set({ time, playing: false }); invalidate() }
 export function exitRepair() {
-  const state = frame.state
+  const state = frame.state, p = procedureById(useRepair.getState().procedure)
   glide()
   useRepair.getState().set({ procedure: null, playing: false, autoplay: false, time: 0, index: 0 })
   app().set({ mode: 'explore', isolated: null, inspection: 'normal', selected: null })
   // continue from the procedure's pose, then close up
-  if (state) { setChannel('door_fl', state.channels.door_fl ? 1 : 0); setChannel('window_fl', 0) }
+  if (state && p) for (const id of ownedChannels(p)) setChannel(id, 0)
   setChannel('explode_door', 0); setChannel('explode_regulator', 0)
-  goTo(presetById('front34')); setChannel('door_fl', 0)
+  goTo(presetById('front34'))
 }

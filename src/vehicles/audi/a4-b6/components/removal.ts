@@ -1,14 +1,16 @@
 import type { RemovalTransform, Vec3 } from '../../../../types'
-import { HOLDERS, TROLLEY_TOP } from '../assemblies/workbay'
+import { TROLLEY_TOP } from '../assemblies/workbay'
+import { LAMP_REMOVAL } from './lampRemoval'
+import { slot } from './slots'
 
 const D = 'door_fl__'
 const UP: Vec3 = [Math.PI / 2, 0, 0] // inner face / screw head turned upwards
 /** Leaning on a stand, inner face towards the rear of the car. */
 const lean = (deg: number, yaw = -90): Vec3 => [0, (yaw * Math.PI) / 180, (deg * Math.PI) / 180]
-const slot = (holder: string, i: number, n: number): Vec3 => { const h = HOLDERS.find((x) => x.id === holder)!; return [h.center[0], h.center[1] + h.size[1] / 2 + 0.004, h.center[2] + (n > 1 ? (i / (n - 1) - 0.5) * (h.size[2] - 0.05) : 0)] }
 const screw = (holder: string, i: number, n: number, reach: number, turns: number, extra: RemovalTransform['via'] = []): RemovalTransform => ({ via: [{ at: extra.length ? 0.4 : 0.5, axial: reach }, ...extra], turns, tray: { position: slot(holder, i, n), rotation: UP } })
 
 export const REMOVAL: Record<string, RemovalTransform> = {
+  ...LAMP_REMOVAL,
   // luggage cover: lifted out of its brackets and laid down behind the car
   cargo_cover: { via: [{ at: 0.25, offset: [0, 0.09, 0] }, { at: 0.6, offset: [1.35, 0.12, 0] }], tray: { position: [2.95, 0.035, 0] } },
   // trim
@@ -52,6 +54,11 @@ export const TOOL_ANCHORS: Record<string, { point: Vec3; axis: Vec3 }> = {
   [`${D}handle_cable`]: { point: [-0.655, 0.716, 0.726], axis: [-0.2, 0.75, -0.6] },
   [`${D}connector_switch`]: { point: [-0.33, 0.688, 0.622], axis: [0.35, -0.35, -0.85] },
   [`${D}glass`]: { point: [-0.33, 1.12, 0.79], axis: [0, 0.32, 0.95] },
+}
+for (const [s, k] of [['l', 1], ['r', -1]] as const) {
+  TOOL_ANCHORS[`fog_grille_${s}`] = { point: [-2.172, 0.382, 0.42 * k], axis: [-0.75, 0.55, 0.1 * k] }
+  TOOL_ANCHORS[`taillight_plug_${s}`] = { point: [2.004, 0.913, 0.556 * k], axis: [-0.75, 0.25, -0.5 * k] }
+  TOOL_ANCHORS[`plate_light_${s}`] = { point: [2.243, 0.866, 0.075 * k], axis: [0.8, -0.55, -0.1 * k] }
 }
 const CLIP_XY: [number, number][] = [[-0.8, 0.47], [-0.803, 0.69], [-0.56, 0.292], [-0.33, 0.291], [-0.09, 0.292], [0.095, 0.305], [0.118, 0.49], [0.126, 0.69], [-0.445, 0.86], [-0.09, 0.874]]
 CLIP_XY.forEach(([x, y], i) => {

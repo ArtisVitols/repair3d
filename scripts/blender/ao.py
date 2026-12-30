@@ -6,7 +6,7 @@ from the door shell, regulator parts and fasteners one by one.  Groups are set f
 import bpy, json, os, re, struct, sys, time
 import numpy as np
 raw = sys.argv[sys.argv.index('--') + 1]; FILES = ['exterior', 'interior', 'engine', 'door', 'tools']; t0 = time.time()
-CLEAR = {'glass', 'glass_privacy', 'glass_edge', 'lens', 'lens_ball', 'lamp_clear', 'bulb', 'frit', 'marking', 'display', 'flat'}
+CLEAR = {'glass', 'glass_privacy', 'glass_edge', 'lens', 'lens_ball', 'lamp_clear', 'bulb', 'bulb_glass', 'frit', 'marking', 'display', 'flat'}
 TRIM = r'door_fl__(trim_panel|interior_handle|pull_handle|switch_pack|trim_strip|trim_clip_\d+)$'
 SHELL = r'door_fl__(inner_shell|window_frame|window_seal|mirror|lock|window_motor|speaker|exterior_handle_mechanism|outer_skin|outer_handle|bolt_cap)$'
 LATE = r'(door_fl__(window_motor|speaker|lock|exterior_handle_mechanism)|cargo_cover.*|cargo_floor|vehicle_tools|engine_cover|hoses|engine_wiring)$'      # removable: they receive shade but cast none
@@ -14,6 +14,7 @@ def group(n):
     if re.match(TRIM, n): return 'trim'
     if re.match(SHELL, n): return 'shell'
     if n.startswith('door_fl__') or n.startswith('tool_') or n.startswith('strut_') or n in ('cargo_floor', 'spare_wheel'): return n
+    if re.match(r'(headlight|taillight|fog|side_indicator|plate|bay_cover|air_|connector_|brake_light)', n) and not re.search('support|recess|access', n): return n      # lamp parts are looked at one by one
     m = re.match(r'door_(rl|fr|rr)', n)
     if m: return m[0]
     if n.startswith('hood'): return 'hood'

@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { VehicleRig, type RigPose } from '../../src/engine/assembly/rig'
 import { carriagePoint } from '../../src/engine/assembly/kinematics'
 import { explodeOffsets } from '../../src/engine/runtime'
-import { COMPONENTS, NEW, partInfo, PROCEDURES, REMOVAL } from '../../src/vehicles/audi/a4-b6'
+import { COMPONENTS, NEW, partInfo, PROCEDURES, REMOVAL, REPLACEABLE } from '../../src/vehicles/audi/a4-b6'
 import { evaluate, stepDuration } from '../../src/engine/animation/timeline'
 
 vi.stubGlobal('window', { innerWidth: 1440 })
@@ -19,7 +19,7 @@ const rest = (): RigPose => ({ removed: {}, window: 0, frozen: {}, explode: new 
 let rig: VehicleRig
 beforeAll(() => {
   rig = new VehicleRig(partInfo, { door_fl: { axis: 'y', angle: -1.2 } })
-  rig.add(scene('exterior')); rig.add(scene('door')); rig.duplicate('door_fl__regulator', NEW); rig.add(scene('interior')); rig.add(scene('engine'))
+  rig.add(scene('exterior')); for (const id of REPLACEABLE) rig.duplicate(id, NEW); rig.add(scene('door')); rig.duplicate('door_fl__regulator', NEW); rig.add(scene('interior')); rig.add(scene('engine'))
 })
 const snapshot = () => [...rig.nodes.values()].map((n) => [...n.object.matrixWorld.elements])
 const world = (id: string) => new Vector3().setFromMatrixPosition(rig.nodes.get(id)!.object.matrixWorld)

@@ -6,7 +6,9 @@
 
 **Glass kinematics.** The pane is part of a cylinder. Lowering is a screw motion: rotation about the cylinder axis plus a slide along it. Glass, both carriers and the clamp bolts use that one transform; drum and pulley angles follow from travel ÷ radius. Axis, radius and slope are exported with the mesh as node extras.
 
-**Models.** The body is one implicit surface fitted to a dimensioned drawing; panels are cut out along the shutlines. Blender serves as geometry kernel and is run headless. Nodes carry the component id as name, and `attach` in the extras tells the loader which hinge a separately loaded part belongs to. Frame of the exported files: metres, −X front, +Y up, +Z left side of the car.
+**Work bays and replacements.** A procedure names a `bay` (bench layout in `assemblies/workbay.ts`) and the parts it `replaces`. The loader makes a copy `<id>__new` of each replaceable part; it is visible only while a procedure uses it and shares the geometry of the original. `ownedChannels(procedure)` lists the doors, flaps and lights that the procedure drives; the menu locks them meanwhile.
+
+**Models.** The body is one implicit surface fitted to a dimensioned drawing and corrected with four photographs; panels are cut out along the shutlines. Blender serves as geometry kernel and is run headless. `scripts/blender/check_skin.py` lists inner parts that come closer than 3 mm to the painted skin or break through it. Nodes carry the component id as name, and `attach` in the extras tells the loader which hinge a separately loaded part belongs to. Frame of the exported files: metres, −X front, +Y up, +Z left side of the car.
 
 **Rendering.** Frames are drawn on demand; an idle view costs nothing. While something moves, the pixel ratio follows the measured frame time, and the resting view is redrawn at full resolution. Hidden mechanisms (closed bonnet, trimmed door, closed load floor) are skipped. Materials are shared by name; translucent, X-ray and technical variants are cached. Selection outlines use a mask pass that only runs when something is outlined.
 

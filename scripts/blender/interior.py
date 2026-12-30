@@ -55,7 +55,7 @@ def floor():
     for y in (-.37, .37): p += box('carpet', (-.60, y, .206), (.52, .42, .012), .005, R=rotm('y', math.radians(2)))
     # underbody: flat floor, tunnel, exhaust, tank
     p += both(raw('liner', [(-.95, 0, .185), (1.0, 0, .185), (1.0, .72, .175), (-.95, .72, .175)], [(0, 0, -1)] * 4, [(0, 1, 2), (0, 2, 3)]))
-    ex = spline([(-1.0, .05, .23), (-.5, .03, .165), (.4, .03, .160), (.9, -.10, .165), (1.15, -.20, .20), (1.55, -.36, .22), (1.78, -.42, .245), (2.22, -.44, .262)], .04); p += tube('steel_dark', ex, .027, 14) + cyl('steel_dark', (-.10, .03, .165), (.35, .03, .163), .060, 24, .01) + loft('steel_dark', [[(x, -.36 + .20 * math.cos(a) * s, .245 + .075 * math.sin(a) * s) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)] for x, s in ((1.62, .8), (1.65, 1), (1.98, 1), (2.01, .8))]) + lathe('chrome', [(.028, 0), (.030, .002), (.030, .10), (.026, .10), (.026, .01)], 24, (2.17, -.44, .262), (1, 0, 0))
+    ex = spline([(-1.0, .05, .23), (-.5, .03, .165), (.4, .03, .160), (.9, -.10, .165), (1.15, -.20, .20), (1.55, -.36, .22), (1.78, -.42, .245), (2.02, -.44, .246), (2.085, -.44, .228), (2.115, -.44, .192)], .03); p += tube('steel_dark', ex, .027, 14) + cyl('steel_dark', (-.10, .03, .165), (.35, .03, .163), .060, 24, .01) + loft('steel_dark', [[(x, -.36 + .20 * math.cos(a) * s, .245 + .075 * math.sin(a) * s) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)] for x, s in ((1.62, .8), (1.65, 1), (1.98, 1), (2.01, .8))]) + lathe('steel_dark', [(.0285, -.045), (.0285, .004), (.0262, .004), (.0255, -.030)], 24, (2.115, -.44, .192), (.62, 0, -.78)) + lathe('recess', [(.0255, -.028), (0, -.030)], 24, (2.115, -.44, .192), (.62, 0, -.78))
     p += box('plastic_black', (.90, 0, .235), (.40, .95, .13), .04, 3)
     for cx in (B.FX_, B.RX_): p += both(tube('steel_dark', [(cx - .16, .18, .24), (cx + .01, .64, .235)], .017, 8) + tube('steel_dark', [(cx + .16, .20, .23), (cx + .02, .64, .235)], .017, 8) + cyl('steel_dark', (cx, .55, .3177), (cx, .73, .3177), .035, 20)) + cyl('steel_dark', (cx, -.56, .3177), (cx, .56, .3177), .016, 12)
     p += both(box('steel_dark', (B.FX_ - .02, .22, .235), (.46, .09, .05), .012)) + box('steel_dark', (B.RX_ - .05, 0, .262), (.14, 1.02, .07), .02)
@@ -157,21 +157,21 @@ def pedals():
 # ------------------------------------------------------------------ load compartment
 LZ, LX0, LX1 = .568, 1.205, 2.205
 def cargo_shell():
-    p = Part(); half = lambda x: np.interp(x, [1.2, 1.35, 1.95, 2.2], [.56, .515, .515, .53])
+    p = Part(); half = lambda x: np.interp(x, [1.2, 1.35, 1.95, 2.2], [.56, .515, .505, .490])
     # side trims with wheel-house shape and stowage recess
     X = np.linspace(1.20, 2.135, 30); secs = []
     for x in X:
-        b = float(half(x)); ytop = min(float(halfwidth(A([x]), A([.985]))[0]) - .075, float(np.interp(x, [1.85, 2.135], [.76, .585]))); secs.append([(x, b, LZ - .01), (x, b + .012, .74), (x, b + .030, .80), (x, min(b + .10, ytop - .01), .865), (x, ytop, .930), (x, ytop + .015, .985)]); b_ = on_rear(A([(min(q[1], .60), q[2]) for q in secs[-1]]))[:, 0] - .045; secs[-1] = [(min(q[0], float(m)), *q[1:]) for q, m in zip(secs[-1], b_)]      # stay in front of the tailgate
+        b = float(half(x)); ytop = min(float(halfwidth(A([x]), A([.985]))[0]) - .075, float(np.interp(x, [1.85, 1.93, 2.0, 2.135], [.75, .665, .545, .500]))); secs.append([(x, b, LZ - .01), (x, b + .012, .74), (x, b + .030, .80), (x, min(b + .10, ytop - .01), .865), (x, ytop, .930), (x, ytop + .015, .985)]); b_ = on_rear(A([(min(q[1], .60), q[2]) for q in secs[-1]]))[:, 0] - .045; secs[-1] = [(min(q[0], float(m)), *q[1:]) for q, m in zip(secs[-1], b_)]      # stay in front of the tailgate
     p += both(loft('trim_soft', secs, closed_v=False, caps=False, angle=60)); 
     # upper D-pillar trim
-    p += both(loft('trim_light', [[(x, float(halfwidth(A([x]), A([z]))[0]) - .055, z) for x in (1.60 + (1.36 - z) * .93, 1.70 + (1.36 - z) * .93, 1.74 + (1.36 - z) * .93)] for z in np.linspace(.985, 1.30, 8)], closed_v=False, caps=False, angle=60))
+    p += both(loft('trim_light', [[(x, float(halfwidth(A([x]), A([z]))[0]) - .055, z) for x in (1.55 + (1.36 - z) * .93, 1.61 + (1.36 - z) * .93, 1.640 + (1.36 - z) * .93)] for z in np.linspace(.985, 1.30, 8)], closed_v=False, caps=False, angle=60))
     # quarter window inner frame
-    q = offset2(quarter, .016); p += both(sweep('trim_light', resample(np.stack([q[:, 0], B.glass_y(q[:, 0], q[:, 1], -.030), q[:, 1]], 1), .03, True), [(-.022, -.014), (.018, -.014), (.018, .014), (-.022, .014)], closed=True))
+    q = offset2(quarter, .016); p += both(sweep('trim_light', resample(np.stack([q[:, 0], B.glass_y(q[:, 0], q[:, 1], -.034), q[:, 1]], 1), .03, True), [(-.022, -.014), (.018, -.014), (.018, .014), (-.022, .014)], closed=True))
     # sill / lock carrier, aperture channel and seal
     Ys = np.linspace(-.52, .52, 31); xe = on_rear(np.stack([np.abs(Ys), np.full(31, .575)], 1))[:, 0] - .034; p += loft('trim_soft', [[(x - .085, y, .535), (x - .085, y, .580), (x - .076, y, .588), (x - .012, y, .588), (x, y, .578), (x, y, .535)] for x, y in zip(xe, Ys)], angle=40) + box('steel_zinc', (2.222, 0, .592), (.030, .060, .010), .003) + tube('steel', [(2.21, -.018, .596), (2.236, -.018, .612), (2.236, .018, .612), (2.21, .018, .596)], .0045, 8)
-    g = rear3d()['gate_side']; topc = on_top(spline([(1.640, 0), (1.632, .30), (1.612, .488)], H)); half_ = J(topc, g, on_rear(rounded([(.560, .600), (.553, .589), (0, .586)], [0, .015, 0], H, closed=False))[1:]); m = half_[1:-1][::-1] * [1, -1, 1]; lp = J(half_, m); c = lp.mean(0) + A([-.10, 0, 0]); n = normal(lp)
+    g = rear3d()['gate_side']; _, topc, _, botc, _ = __import__('exterior').gate_loops(rear3d()); half_ = J(topc, g, botc[1:]); m = half_[1:-1][::-1] * [1, -1, 1]; lp = J(half_, m); c = lp.mean(0) + A([-.10, 0, 0]); n = normal(lp)
     t = np.roll(lp, -1, 0) - np.roll(lp, 1, 0); t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-12; s = np.cross(t, n); s *= np.sign(((c - lp) * s).sum(1))[:, None]; rr = lambda a, b: lp + s * a - n * b
-    p += loft(BIW, [rr(-.001, .014), rr(.004, .040), rr(.026, .044), rr(.040, .046), rr(.044, .085)], caps=False, angle=50) + sweep('rubber', resample(rr(.040, .038), .02, True), [(-.008, -.008), (.006, -.008), (.011, 0), (.006, .008), (-.008, .008)], closed=True, angle=70)
+    p += loft(BIW, [rr(.003, .021), rr(.006, .040), rr(.026, .044), rr(.040, .046), rr(.044, .085)], caps=False, angle=50) + sweep('rubber', resample(rr(.040, .038), .02, True), [(-.008, -.008), (.006, -.008), (.011, 0), (.006, .008), (-.008, .008)], closed=True, angle=70)
     for x in (1.30, 2.10): p += both(torus('steel', (x, .485, LZ + .012), (0, 1, .3), .015, .003, 24, 8) + box('trim_black', (x, .487, LZ + .002), (.05, .03, .006), .002))
     return p + both(box('lens', (1.95, .545, .80), (.075, .010, .030), .003))
 
@@ -197,12 +197,12 @@ def cargo_cover():
 
 def tailgate_trim():
     """Inner tailgate lining (moves with the gate)."""
-    p = Part(); ch = Chart('hatch'); lo = J(on_rear(resample([(0, .955), (0, .635)], .03)), on_rear(rounded([(0, .635), (.505, .640), (.560, .80), (.600, .955), (0, .955)], [0, .03, .1, .03, 0], .03, closed=False))[1:]); 
+    p = Part(); ch = Chart('hatch'); lo = J(on_rear(resample([(0, .955), (0, .635)], .03)), on_rear(rounded([(0, .640), (.470, .645), (.480, .80), (.535, .955), (0, .955)], [0, .03, .1, .03, 0], .03, closed=False))[1:]); 
     p += both(panel('trim_soft', lo, 'hatch', off=-.055, h=.05, gap=0, depth=-.028)); f = rounded([(0, 0)], 0, 0, False) if False else None
-    g = rear3d()['gate_side']; k = (g[:, 2] > .975) & (g[:, 2] < 1.31); e = g[k]; s = e + A([-.030, -.042, 0]); p += both(sweep('trim_light', resample(s, .04), [(-.012, -.022), (.012, -.022), (.012, .022), (-.012, .022)], up=(-1, 0, .2))); a = s[0]; Y = np.linspace(-a[1], a[1], 14); p += sweep('trim_light', np.stack([1.80 - .16 * (Y / .6) ** 2, Y, np.full(14, 1.305)], 1), [(-.012, -.03), (.012, -.03), (.012, .03), (-.012, .03)], up=(0, 0, 1))
-    c = on_rear(A([(0, .70)]))[0] - A([.090, 0, 0]); return p + box('trim_black', c, (.012, .16, .05), .006) + box('steel_zinc', on_rear(A([(0, .618)]))[0] - A([.030, 0, 0]), (.030, .090, .030), .003)
+    g = rear3d()['gate_side']; k = (g[:, 2] > .975) & (g[:, 2] < 1.31); e = g[k]; s = e - normal(e) * .042 - A([0, .030, 0]); p += both(sweep('trim_light', resample(s, .04), [(-.012, -.022), (.012, -.022), (.012, .022), (-.012, .022)], up=(-1, 0, .2))); a = s[0]; Y = np.linspace(-a[1], a[1], 14); TOP = sweep('trim_light', np.stack([1.80 - .16 * (Y / .6) ** 2, Y, np.full(14, 1.305)], 1), [(-.012, -.03), (.012, -.03), (.012, .03), (-.012, .03)], up=(0, 0, 1))
+    c = on_rear(A([(0, .70)]))[0] - A([.090, 0, 0]); return TOP, p + box('trim_black', c, (.012, .16, .05), .006) + box('steel_zinc', on_rear(A([(0, .618)]))[0] - A([.030, 0, 0]), (.030, .090, .030), .003)
 
-STRUT_B, STRUT_G = (1.918, .507, .800), (1.905, .505, 1.215)
+STRUT_B, STRUT_G = (1.918, .490, .800), (1.755, .478, 1.215)
 def build(sc):
     add = sc.add; feat('roll')
     j = pmap(dict(jf=lambda: jamb(True), jr=lambda: jamb(False), side=side_inner, roof=pillars_roof, floor=floor, seat=front_seat, bench=rear_bench, rl=lambda: rear_back(-.625, .085, (-.36,)), rr=lambda: rear_back(.090, .625, (.36,)), dash=dash, cluster=cluster, wheel=steering, console=console, gear=gear_lever, hb=handbrake, ped=pedals, cargo=cargo_shell, well=well, spare=spare, tray=tool_tray, cfloor=cargo_floor, cover=cargo_cover, gate=tailgate_trim,
@@ -212,7 +212,7 @@ def build(sc):
     for n, y in (('l', -.365), ('r', .365)): add('seat_f' + n, c.move(0, y, 0) + b.move(0, y, 0), 'cabin', (0, y, .4)); add('headrest_f' + n, h.move(0, y, 0), 'cabin', (.37, y, 1.04))
     add('rear_seat_cushion', J_.bench, 'cabin', (.45, 0, .36)); add('rear_seat_back_l', J_.rl, 'cabin', (.955, -.27, .505)); add('rear_seat_back_r', J_.rr, 'cabin', (.955, .36, .505))
     add('cargo'); add('cargo_trim', J_.cargo, 'cargo'); add('spare_wheel_well', J_.well, 'cargo'); add('spare_wheel', J_.spare, 'cargo', (1.70, 0, LZ - .145)); add('vehicle_tools', J_.tray, 'cargo'); add('cargo_floor', J_.cfloor, 'cargo', (1.225, 0, LZ)); add('cargo_cover', J_.cover[0], 'cargo', (1.262, 0, .925)); add('cargo_cover__blind', J_.cover[1], 'cargo_cover', (1.262, 0, .925)); add('cargo_cover__bar', J_.cover[2], 'cargo_cover', (1.262, 0, .925))
-    add('tailgate_trim', J_.gate, None, (1.655, 0, 1.352), attach='tailgate')
+    add('tailgate_trim', J_.gate[1], None, (1.655, 0, 1.352), attach='tailgate'); add('tailgate_trim_upper', J_.gate[0], None, (1.80, 0, 1.305), attach='tailgate')
     for s, n in ((-1, 'l'), (1, 'r')):      # gas struts: body end on the D-pillar, rod end on the gate; aimed at runtime
         B_, G = A(STRUT_B) * [1, s, 1], A(STRUT_G) * [1, s, 1]; d = (G - B_) / np.linalg.norm(G - B_); L_ = np.linalg.norm(G - B_)
         add('strut_body_' + n, cyl('bolt_black', B_ + d * .012, B_ + d * (L_ - .012), .0105, 20, .002) + sphere('steel', B_, .008, 14), 'cargo', B_); add('strut_rod_' + n, cyl('steel', G - d * .012, G - d * (L_ - .010), .0042, 12) + sphere('steel', G, .008, 14) + cyl('bolt_black', G - d * .020, G - d * .004, .0075, 14, .001), None, G, attach='tailgate')

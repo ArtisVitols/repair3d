@@ -56,15 +56,20 @@ def sheet_y(x, z):
     """Pressed relief of the inner sheet: raised beads around openings and a stiffening rib."""
     q = np.stack([A(x, float).ravel(), A(z, float).ravel()], 1); y = np.full(len(q), SH)
     for n, r in (('access', .020), ('upper', .016), ('lower', .016), ('speaker', .014), ('rail', .012)): d = seg_dist(APER[n], q); k = ~inside(APER[n], q); y -= .006 * k * (1 - smooth(r - .006, r + .010, d)) 
-    y += .007 * np.exp(-((q[:, 1] - (.585 - .28 * (q[:, 0] + .2))) / .020) ** 4) * smooth(-.28, -.24, q[:, 0]) * smooth(-.14, -.17, q[:, 0]); return y
+    d = np.hypot(q[:, 0] - DRUM[0], q[:, 1] - DRUM[2]); y -= .0035 * (1 - smooth(.070, .080, d)) * (1 - smooth(-.36, -.34, -np.abs(q[:, 1] - .640)))      # raised pad for the motor
+    y += .0050 * np.exp(-((q[:, 1] - .8450) / .0085) ** 4) * smooth(-.74, -.72, q[:, 0]) * (1 - smooth(-.02, .0, q[:, 0])) + .0045 * np.exp(-((q[:, 1] - .3080) / .0070) ** 4) * smooth(-.52, -.50, q[:, 0]) * (1 - smooth(-.36, -.34, q[:, 0]))      # stiffening swages
+    y += .005 * np.exp(-((q[:, 1] - (.585 - .28 * (q[:, 0] + .2))) / .024) ** 2) * smooth(-.28, -.24, q[:, 0]) * smooth(-.14, -.17, q[:, 0]); return y
 def inner_shell():
     o = offset2(outline_lower(), .016); top_z = lambda x: np.interp(x, [-.83, .20], [.872, .916]); o = np.stack([o[:, 0], np.minimum(o[:, 1], top_z(o[:, 0]))], 1); o = resample(o[np.linalg.norm(o - np.roll(o, 1, 0), axis=1) > 1e-4], .012, True)
-    inn = offset2(o, .022); holes = list(APER.values()) + [circle2((DRUM[0] + .056 * math.cos(a), DRUM[2] + .056 * math.sin(a)), .0052, 12) for a in MOTOR_A]; lines = [np.concatenate([offset2(APER[n], -d), offset2(APER[n], -d)[:1]]) for n in ('access', 'upper', 'lower', 'speaker', 'rail') for d in (.004, .009, .015, .021, .027)]
+    for _ in range(5): o = (np.roll(o, 1, 0) + 2 * o + np.roll(o, -1, 0)) / 4
+    inn = offset2(o, .022); holes = list(APER.values()) + [circle2((DRUM[0] + .056 * math.cos(a), DRUM[2] + .056 * math.sin(a)), .0052, 12) for a in MOTOR_A] + [circle2(k, .0056, 14) for k in CLIPS]; holes += [rounded(A([(-.009, -.004), (.009, -.004), (.009, .004), (-.009, .004)]) + A(k), .0038, .004) for k in ((-.560, .690), (-.030, .345), (.108, .400))]; lines = [np.concatenate([circle2((DRUM[0], DRUM[2]), v, 40), circle2((DRUM[0], DRUM[2]), v, 40)[:1]]) for v in (.066, .070, .075, .080, .084)] + [A([(a, z0 + e), (b, z0 + e)]) for a, b, z0 in ((-.75, .02, .845), (-.53, -.33, .308)) for e in (-.0105, -.0075, .0075, .0105)] + [np.concatenate([offset2(APER[n], -d), offset2(APER[n], -d)[:1]]) for n in ('access', 'upper', 'lower', 'speaker', 'rail') for d in (.004, .009, .015, .021, .027)]
     q, t = triangulate(inn, holes, .016, lines); f = lambda q: sheet_y(q[:, 0], q[:, 1]); e = 2e-3; N = np.stack([(sheet_y(q[:, 0] + e, q[:, 1]) - sheet_y(q[:, 0] - e, q[:, 1])) / (2 * e), -np.ones(len(q)), (sheet_y(q[:, 0], q[:, 1] + e) - sheet_y(q[:, 0], q[:, 1] - e)) / (2 * e)], 1); p = raw('paint_shell', np.stack([q[:, 0], f(q), q[:, 1]], 1), N, t)
     for h in holes:
         n = len(h); m = -(offset2(h, -.01) - h); m /= np.linalg.norm(m, axis=1, keepdims=True); T = np.stack([m[:, 0], 0 * m[:, 0], m[:, 1]], 1); a = np.stack([h[:, 0], f(h), h[:, 1]], 1); p += raw('paint_shell', np.concatenate([a, a + T * .0015 + A([0, .002, 0]), a + T * .002 + A([0, .010, 0])]), np.concatenate([T + A([0, -1., 0]), T, T]), [x for k in (0, 1) for i in range(n) for x in ((k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n), (k * n + i, (k + 1) * n + (i + 1) % n, (k + 1) * n + i))])
     # stepped end faces back to the outer skin
-    full = offset2(outline_lower(), .0028); full = np.stack([full[:, 0], np.minimum(full[:, 1], top_z(full[:, 0]) + .004)], 1); ys = lambda q, d: np.stack([q[:, 0], outer_skin_y(q) - d, q[:, 1]], 1); k = min(len(full), 400); F = resample(full, .012, True); n = len(F); G = offset2(F, .013); I2 = offset2(F, .034); flat = lambda q, y: np.stack([q[:, 0], np.full(len(q), y), q[:, 1]], 1)
+    full = offset2(outline_lower(), .0028); full = np.stack([full[:, 0], np.minimum(full[:, 1], top_z(full[:, 0]) + .004)], 1); ys = lambda q, d: np.stack([q[:, 0], outer_skin_y(q) - d, q[:, 1]], 1); k = min(len(full), 400); F = resample(full, .012, True); n = len(F)
+    for _ in range(5): F = (np.roll(F, 1, 0) + 2 * F + np.roll(F, -1, 0)) / 4      # rounded corners, as a pressing has
+    G = offset2(F, .013); I2 = offset2(F, .034); flat = lambda q, y: np.stack([q[:, 0], np.full(len(q), y), q[:, 1]], 1)
     p += loft('paint_shell', [ys(F, .013), ys(F, .034), flat(offset2(F, .002), .782), flat(offset2(F, .012), .776), flat(offset2(F, .013), .750), flat(offset2(F, .020), SH)], caps=False, angle=40)
     b2 = rounded(offset2(F, .004), 0, 0); p += sweep('rubber', resample(flat(offset2(F, .008), .779), .02, True), [(-.007, -.006), (.005, -.007), (.009, 0), (.005, .007), (-.007, .006)], closed=True, angle=70)
     tab = box('paint_shell', (-.609, .770, .378), (.034, .003, .150), .001) + box('paint_shell', (-.609, .756, .305), (.034, .030, .003), .001); p += tab      # lower front rail mounting tab inside speaker opening
@@ -99,26 +104,69 @@ def window_seal():
 # ------------------------------------------------------------------ regulator
 def rail(x0):
     P = rail_path(x0, ZC, S0, S1, RAIL_OFF, 40); w = .013; p = sweep('steel_zinc', P, [(-w, .007), (-w, -.0045), (w, -.0045), (w, .007), (w - .0016, .007), (w - .0016, -.0029), (-w + .0016, -.0029), (-w + .0016, .007)], up=(1, 0, 0), angle=25)
-    t, b = P[0], P[-1]; yt = float(B.glass_y(x0, .905, -.0275)) + .0055; p += box('steel_zinc', A([t[0] + .008, yt, t[2] + .010]), (.044, .003, .036), .001) + box('steel_zinc', b + A([-.003, -.007, -.006]), (.034, .004, .046), .002); return p
+    n = lambda i: np.cross([1., 0, 0], P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]); slot = rounded([(-.0036, -.011), (.0036, -.011), (.0036, .011), (-.0036, .011)], .0036, .0012)
+    for i in (7, 13, 19, 25, 31):            # punched slots in the web
+        d = n(i); d /= np.linalg.norm(d); d = d if d[1] < 0 else -d; u = np.cross(d, [1., 0, 0]); q = P[i] + d * .00462; m = len(slot); V = A([q + A([a, 0, 0]) + u * b for a, b in slot]); p += raw('recess', np.concatenate([V, q[None]]), np.tile(d, (m + 1, 1)), [(k, (k + 1) % m, m) for k in range(m)])
+    t, b = P[0], P[-1]; yt = float(B.glass_y(x0, .905, -.0275)) + .0055; tab = rounded([(-.022, -.018), (.022, -.018), (.022, .018), (-.022, .018)], .005, .004)
+    p += extrude('steel_zinc', tab + A([t[0] + .008, t[2] + .010]), .003, [circle2((x0 + .010, t[2] + .016), .0034, 16)], .0005, (0, yt + .0015, 0), XZ)
+    foot = rounded([(-.017, -.030), (.017, -.030), (.017, .016), (.011, .024), (-.011, .024), (-.017, .016)], .005, .003); q = b + A([-.003, 0, -.006])
+    p += extrude('steel_zinc', foot + A([q[0], q[2]]), .003, [circle2((b[0] - .003, b[2] - .012), .0036, 16)], .0005, (0, b[1] - .0055, 0), XZ)
+    return p + sum((box('steel_zinc', q + A([e * .0165, -.0045, -.004]), (.0012, .008, .040), .0004) for e in (-1, 1)), Part())      # flanged sides
 def pulley_c(x0, top_): P = rail_path(x0, ZC, S0, S1, RAIL_OFF + .008, 40); return P[0] + A([0, 0, .004]) if top_ else P[-1] + A([0, 0, -.002])
 PR = .0125
 def pulley(c):
-    d = (0, 1, 0); p = lathe('plastic_white', [(.003, -.0035), (PR + .002, -.0035), (PR + .002, -.0022), (PR - .001, 0), (PR + .002, .0022), (PR + .002, .0035), (.003, .0035)], 32, c, d, angle=25)
-    for k in range(3): a = k * 2 * math.pi / 3; p += cyl('recess', c + A([.0075 * math.cos(a), -.0037, .0075 * math.sin(a)]), c + A([.0075 * math.cos(a), .0037, .0075 * math.sin(a)]), .0019, 10)
+    d = (0, 1, 0); g = [(PR - .0010 + .0030 * abs(math.sin(a)) ** 1.5, .0026 * math.sin(a)) for a in np.linspace(-math.pi / 2, math.pi / 2, 11)]      # round cable groove
+    p = lathe('plastic_white', [(.0036, -.0034), (.0056, -.0040), (.0062, -.0026), (.0098, -.0026), (.0106, -.0035), (PR + .0014, -.0035), (PR + .0020, -.0030)] + g + [(PR + .0020, .0030), (PR + .0014, .0035), (.0036, .0035), (.0036, -.0034)], 40, c, d, angle=35)
+    for k in range(6): a = k * math.pi / 3; p += box('plastic_white', c + A([.0080 * math.cos(a), -.0029, .0080 * math.sin(a)]), (.0044, .0012, .0010), .0002, R=rotm('y', -a))
     return p
-def pulley_bracket(c, top_): s = 1 if top_ else -1; return box('plastic_black', c + A([0, .0065, -s * .004]), (.038, .004, .044), .003) + box('plastic_black', c + A([0, -.002, s * .0165]), (.036, .016, .006), .002) + cyl('steel', c - A([0, .0065, 0]), c + A([0, .008, 0]), .0035, 14, .0006)
+def pulley_bracket(c, top_):
+    s = 1 if top_ else -1; o = A([(a, s * b) for a, b in rounded([(-.019, -.026), (.019, -.026), (.019, .004), (.013, .0165), (-.013, .0165), (-.019, .004)], [.004, .004, .010, .009, .009, .010], .003)]); f = o + A([c[0], c[2]]); BL = 'plastic_black'
+    p = extrude(BL, f, .0032, [circle2((c[0] + e * .012, c[2] - s * .019), .0024, 14) for e in (-1, 1)], .0007, (0, c[1] + .0082, 0), XZ)
+    w = [q for q in o if q[1] * s > -.004]; w = A(w) + A([c[0], c[2]]); w = w[np.argsort(np.arctan2(s * (w[:, 1] - c[2]), w[:, 0] - c[0]))]      # guard round the pulley keeps the cable in its groove
+    p += loft(BL, [np.stack([q[:, 0], np.full(len(q), y), q[:, 1]], 1) for q, y in ((w, c[1] + .006), (w, c[1] - .0052))] + [np.stack([c[0] + (w[:, 0] - c[0]) * .90, np.full(len(w), y), c[2] + (w[:, 1] - c[2]) * .90], 1) for y in (c[1] - .0052, c[1] + .006)], closed_v=False, caps=False, angle=30)
+    for e in (-1, 1): p += box(BL, c + A([e * .0165, .0025, -s * .013]), (.0018, .0090, .022), .0005)
+    return p + box(BL, c + A([0, .0025, -s * .0245]), (.034, .0090, .0018), .0005) + lathe('steel_zinc', [(0, 0), (.0046, 0), (.0056, .0008), (.0056, .0016), (.0036, .0018), (.0036, .0135)], 20, c - A([0, .0062, 0]), (0, 1, 0), angle=30)
 def carrier(x0):
-    """Plastic glider that clamps the glass tab; the cable nipple sits in its pocket."""
-    c = on_glass(x0, ZC, 0.); r = on_glass(x0, ZC, RAIL_OFF); p = box('plastic_white', r + A([0, .002, 0]), (.0215, .0085, .056), .002) + box('plastic_white', (c + r) / 2 + A([0, .004, -.004]), (.050, .022, .034), .003) + box('plastic_white', c + A([0, .0055, -.006]), (.046, .005, .040), .002)
-    return p + box('plastic_orange', c + A([.0, -.007, .014]), (.018, .012, .006), .0015) + cyl('steel_zinc', r + A([.0, .006, -.012]), r + A([0, .006, .012]), .0032, 12, .0006) + ring('steel_zinc', c + A([0, -.0215, -.006]), (0, 1, 0), .0085, .0042, .004, 24)
+    """Moulded glider: shoe in the rail, ribbed body, two padded jaws that clamp the glass tab, pocket for the cable end."""
+    c = on_glass(x0, ZC, 0.); r = on_glass(x0, ZC, RAIL_OFF); W = 'plastic_white'; cx, cy, cz = c; at = lambda o: A(o) + A([cx, cz])
+    shoe = rounded([(-.0104, -.026), (-.0070, -.0295), (.0070, -.0295), (.0104, -.026), (.0104, .026), (.0070, .0295), (-.0070, .0295), (-.0104, .026)], .0015, .003); p = extrude(W, at(shoe), .0080, bevel=.0009, o=(0, r[1] + .0060, 0), R=XZ)
+    for z in (-.021, -.014, .014, .021): p += box('grease', A([cx, r[1] - .00206, cz + z]), (.0150, .0004, .0014))      # lubricated grooves
+    for e in (-1, 1): p += box(W, A([cx, r[1] + .0025, cz + e * .0315]), (.0150, .0030, .0050), .0008)                      # spring lips that wipe the rail
+    jaw = rounded([(-.0250, -.0215), (.0250, -.0215), (.0250, .0060), (.0165, .0130), (-.0165, .0130), (-.0250, .0060)], [.004, .004, .005, .005, .005, .005], .003); hole = [circle2((cx, cz - .006), .0052, 20)]
+    p += extrude(W, at(jaw), .0030, hole, .0006, (0, cy - .0056, 0), XZ) + extrude(W, at(offset2(jaw, -.0012) + A([0, .002])), .0036, bevel=.0009, o=(0, cy + .0072, 0), R=XZ)      # inner and outer jaw
+    p += extrude('rubber', at(offset2(jaw, .003)), .0011, hole, .0002, (0, cy - .0044, 0), XZ) + extrude('rubber', at(offset2(jaw, .003)), .0030, bevel=.0003, o=(0, cy + .0036, 0), R=XZ)
+    p += box(W, A([cx, cy + .0002, cz - .0245]), (.0440, .0166, .0030), .0008)                                              # bridge below the glass
+    y0, y1 = cy - .0086, r[1] + .0046; ym, yd = (y0 + y1) / 2, abs(y0 - y1) + .0006                                          # ribbed core between shoe and jaw
+    for x in (-.0243, -.0150, .0150, .0243): p += box(W, A([cx + x, ym, cz - .0075]), (.0014, yd, .0275), .0003)
+    for z in (-.0208, -.0060, .0055): p += both_x(box(W, A([.0197, ym, cz + z]), (.0092, yd, .0014), .0003), cx)
+    p += lathe(W, [(.0062, 0), (.0100, 0), (.0100, yd), (.0062, yd), (.0062, 0)], 28, A([cx, y1 - .0003, cz - .006]), (0, 1, 0)) + ring('steel_zinc', A([cx, cy - .0215, cz - .006]), (0, 1, 0), .0088, .0042, .0022, 28)      # screw boss with its bush
+    n = r + A([PR - .004, .0065, 0]); p += box(W, A([cx + .0105, r[1] + .0058, cz + .0150]), (.0090, .0070, .0170), .0010) + box('recess', A([cx + .0105, r[1] + .00225, cz + .0150]), (.0042, .0003, .0120)) + cyl('steel_zinc', A([cx + .0105, r[1] + .0025, cz + .0100]), A([cx + .0105, r[1] + .0025, cz + .0185]), .0019, 14, .0004)      # nipple in its pocket
+    return p + extrude('plastic_orange', at(rounded([(-.0100, .0150), (.0060, .0150), (.0060, .0205), (-.0060, .0220), (-.0100, .0200)], .0012, .002)), .0052, bevel=.0006, o=(0, cy - .0046, 0), R=XZ)      # locking slide
+def both_x(p, cx): return p.move(cx, 0, 0) + p.map(lambda P: P * A([-1, 1, 1]) + A([cx, 0, 0]), lambda N: N * A([-1, 1, 1]), flip=True)
 def drum():
-    p = lathe('plastic_white', [(.006, -.008), (DR + .003, -.008), (DR + .003, -.0062)] + [(DR + (.0008 if i % 2 else -.0008), -.0058 + i * .00116) for i in range(11)] + [(DR + .003, .0062), (DR + .003, .008), (.006, .008)], 48, DRUM, (0, 1, 0), angle=20)
-    for k in range(6): a = k * math.pi / 3; p += box('recess', DRUM + A([.014 * math.cos(a), -.0082, .014 * math.sin(a)]), (.008, .0006, .0035), 0, R=rotm('y', -a))
-    return p + cyl('plastic_blue', DRUM - A([0, .022, 0]), DRUM - A([0, .006, 0]), .0095, 24, .001) + box('marking', DRUM + A([.017, .0083, 0]), (.010, .0004, .003))
+    """Winding drum: spiral cable groove, windows in the flange, ribbed web and a splined drive dog."""
+    t = np.linspace(0, 1, 41); groove = [(DR - .0008 + .0008 * math.cos(2 * math.pi * 5 * k), -.0058 + .0116 * k) for k in t]; W = 'plastic_white'
+    p = lathe(W, [(DR - .0028, -.0066), (DR - .0028, -.0080), (DR + .0026, -.0080), (DR + .0032, -.0074), (DR + .0032, -.0064)] + groove + [(DR + .0032, .0064), (DR + .0032, .0074), (DR + .0026, .0080), (DR - .0028, .0080), (DR - .0028, -.0066)], 72, DRUM, (0, 1, 0), angle=30)
+    win = [rounded([(.0100 * math.cos(a - .30), .0100 * math.sin(a - .30)), (.0190 * math.cos(a - .38), .0190 * math.sin(a - .38)), (.0194 * math.cos(a), .0194 * math.sin(a)), (.0190 * math.cos(a + .38), .0190 * math.sin(a + .38)), (.0100 * math.cos(a + .30), .0100 * math.sin(a + .30))], .0016, .0015) for a in np.arange(6) * math.pi / 3]
+    c2 = A([DRUM[0], DRUM[2]]); p += extrude(W, circle2((0, 0), DR - .0022, 56) + c2, .0030, [w + c2 for w in win], .0004, (0, DRUM[1] + .0015, 0), XZ)
+    for k in range(6): a = (k + .5) * math.pi / 3; p += box(W, DRUM + A([.0152 * math.cos(a), 0, .0152 * math.sin(a)]), (.0130, .0136, .0014), .0003, R=rotm('y', -a))
+    p += cyl(W, DRUM - A([0, .0078, 0]), DRUM + A([0, .0078, 0]), .0092, 28, .0006)
+    spl = [((.0090 if (k // 2) % 2 else .0074) * math.cos(a), (.0090 if (k // 2) % 2 else .0074) * math.sin(a)) for k, a in enumerate(np.linspace(0, 2 * math.pi, 40, endpoint=False))]; p += extrude('plastic_blue', A(spl) + c2, .0150, bevel=.0004, o=(0, DRUM[1] - .0070, 0), R=XZ) + cyl('steel_zinc', DRUM - A([0, .0232, 0]), DRUM - A([0, .0210, 0]), .0036, 18, .0005)
+    return p + box('marking', DRUM + A([DR + .0002, .0083, 0]), (.0040, .0004, .0024))
 def drum_housing():
-    c = DRUM; o = rounded([(-.050, -.046), (.046, -.046), (.056, .020), (.030, .060), (-.034, .060), (-.060, .015)], [.02, .02, .02, .015, .015, .02], .008) + A([c[0], c[2]]); p = extrude('plastic_blue', o, .0045, bevel=.001, o=(0, .7795, 0), R=XZ); lipo = offset2(o, .0005); p += loft('plastic_blue', [np.stack([l[:, 0], np.full(len(l), y), l[:, 1]], 1) for l, y in ((lipo, .776), (lipo, .754), (offset2(o, .003), .754), (offset2(o, .003), .776))], caps=False)
-    for a in MOTOR_A: q = c + A([.056 * math.cos(a), 0, .056 * math.sin(a)]); p += cyl('plastic_blue', (q[0], .738, q[2]), (q[0], .778, q[2]), .0085, 18, .001)
-    for (x, z, a) in FERR: d = A([math.cos(a), 0, math.sin(a)]); q = A([c[0] + x, .764, c[2] + z]); p += cyl('plastic_black', q - d * .004, q + d * .016, .0058, 14, .001)
+    """Cable housing: ribbed back plate, rim round the drum, three screw towers and two sprung ferrule guides."""
+    c = DRUM; c2 = A([c[0], c[2]]); BL = 'plastic_blue'; tow = [c2 + .056 * A([math.cos(a), math.sin(a)]) for a in MOTOR_A]
+    o = rounded([(-.046, -.044), (-.010, -.040), (.018, -.046), (.044, -.040), (.052, -.010), (.046, .024), (.030, .060), (.002, .058), (-.012, .066), (-.032, .058), (-.040, .034), (-.060, .000), (-.064, -.022)], .010, .006) + c2
+    p = extrude(BL, o, .0032, [circle2(c2, .0050, 24)] + [circle2(q, .0034, 18) for q in tow], .0008, (0, .7795, 0), XZ)
+    p += loft(BL, [np.stack([l[:, 0], np.full(len(l), y), l[:, 1]], 1) for l, y in ((o, .7770), (o, .7690), (offset2(o, .0016), .7684), (offset2(o, .0024), .7770))], caps=False, angle=40)      # outer rim
+    p += ring(BL, A([c[0], .7550, c[2]]), (0, 1, 0), .0322, .0300, .0215, 64, .0005)                                                                        # wall round the drum
+    for k in range(12):      # radial ribs from the drum wall to the rim
+        a = k * math.pi / 6 + .12; u = A([math.cos(a), math.sin(a)]); d = min(np.linalg.norm(q - c2) for q in o if (q - c2) @ u > .97 * np.linalg.norm(q - c2)) if any((q - c2) @ u > .97 * np.linalg.norm(q - c2) for q in o) else .044
+        if d > .038: m = (.0322 + d) / 2; p += box(BL, (c[0] + m * u[0], .7725, c[2] + m * u[1]), (d - .0322, .0090, .0014), .0003, R=rotm('y', -a))
+    for q in tow: p += lathe(BL, [(.0036, 0), (.0062, 0), (.0070, .0010), (.0082, .0390), (.0036, .0390), (.0036, 0)], 24, (q[0], .7385, q[1]), (0, 1, 0), angle=30) + lathe('steel_zinc', [(.0036, -.0004), (.0052, -.0004), (.0052, .0006), (.0036, .0006)], 20, (q[0], .7385, q[1]), (0, 1, 0))
+    for (x, z, a) in FERR:
+        d = A([math.cos(a), 0, math.sin(a)]); q = A([c[0] + x, .764, c[2] + z]); R = np.stack([d, A([0, 1., 0]), np.cross(d, A([0, 1., 0]))], 1)
+        p += box(BL, q + d * .001 + A([0, .0065, 0]), (.022, .0050, .0150), .0008, R=R) + sum((box(BL, q + d * .001 + R[:, 2] * e * .0072, (.022, .0150, .0014), .0004, R=R) for e in (-1, 1)), Part()) + lathe('plastic_black', [(.0024, .016), (.0052, .016), (.0058, .0150), (.0058, .0110), (.0044, .0104), (.0044, .0070), (.0058, .0064), (.0058, -.0040), (.0024, -.0040)], 22, q, d, angle=30)
     return p
 FERR = [(.020, .058, math.radians(62)), (.052, -.012, math.radians(-25))]        # Bowden exits: to front-top pulley, from rear-bottom pulley
 
@@ -157,15 +205,40 @@ def cable_broken():
 
 # ------------------------------------------------------------------ motor, speaker, lock, handle, wiring
 def motor():
-    c = A([DRUM[0], .724, DRUM[2]]); o = rounded([(-.052, .045), (.010, .062), (.040, .050), (.056, -.020), (.038, -.050), (-.030, -.052), (-.058, -.015)], .018, .008) + A([c[0], c[2]]); p = extrude('alu_cast', o, .022, bevel=.002, o=(0, .737, 0), R=XZ) + lathe('plastic_black', [(.038, 0), (.036, .004), (.012, .005), (.010, .008), (0, .008)], 36, (c[0], .715, c[2]), (0, -1, 0), angle=25) + cyl('steel_dark', (c[0], .730, c[2]), (c[0], .744, c[2]), .009, 12)
-    for k in range(8): a = k * math.pi / 4; p += box('plastic_black', (c[0] + .024 * math.cos(a), .7100, c[2] + .024 * math.sin(a)), (.022, .003, .003), .0008, R=rotm('y', -a))
-    for a in MOTOR_A: q = c + A([.056 * math.cos(a), 0, .056 * math.sin(a)]); p += cyl('alu_cast', (q[0], .716, q[2]), (q[0], .737, q[2]), .0105, 20, .001)
-    d = A([.94, 0, -.34]); d /= np.linalg.norm(d); a0 = c + A([.030, -.001, -.032]); p += cyl('alu_cast', a0, a0 + d * .022, .0175, 28, .001) + cyl('steel_zinc', a0 + d * .020, a0 + d * .098, .0168, 32, .004) + cyl('steel', a0 + d * .098, a0 + d * .104, .006, 16, .001)
-    R = np.stack([d, A([0, 1., 0]), np.cross(d, A([0, 1., 0]))], 1); b = a0 + d * .055 + A([-.008, .000, -.0385]); p += box('plastic_black', b, (.108, .024, .038), .003, R=R) + box('plastic_dark', b + d * .050 - A([0, .003, 0]), (.020, .020, .030), .002, R=R)
-    for k in range(5): p += box('plastic_black', b + d * (-.040 + k * .014) - A([0, .0125, 0]), (.004, .002, .030), .0004, R=R)
-    return p
+    """Worm-gear motor: cast gear housing with ribbed screw arms, flattened pole tube with crimped joint, control unit below."""
+    c = A([DRUM[0], .724, DRUM[2]]); c2 = A([c[0], c[2]]); AL = 'alu_cast'; tow = [.056 * A([math.cos(a), math.sin(a)]) for a in MOTOR_A]; yb = .7370
+    p = lathe(AL, [(0, 0), (.0405, 0), (.0418, .0010), (.0412, .0135), (.0395, .0170), (.0372, .0185), (.0372, .0200), (0, .0200)], 64, (c[0], yb, c[2]), (0, -1, 0), angle=32)      # gear pan
+    for a, q in zip(MOTOR_A, tow):      # tapering arm, two ribs and a boss at each screw
+        u = A([math.cos(a), math.sin(a)]); v = A([-u[1], u[0]]); arm = A([u * .030 + v * .022, u * .030 - v * .022, q - v * .0088, q + u * .0086, q + v * .0088]); p += extrude(AL, rounded(arm, [.002, .002, .006, .006, .006], .003) + c2, .0062, [circle2(q + c2, .0036, 18)], .0009, (0, yb, 0), XZ)
+        for e in (-1, 1): m = u * .046 + v * e * .0072; p += box(AL, (c[0] + m[0], yb - .0090, c[2] + m[1]), (.020, .0085, .0018), .0005, R=rotm('y', -a - e * .16))
+        p += lathe(AL, [(.0034, 0), (.0098, 0), (.0092, .0195), (.0086, .0205), (.0034, .0205)], 28, (c[0] + q[0], yb, c[2] + q[1]), (0, -1, 0), angle=30)
+    d = A([.94, 0, -.34]); d /= np.linalg.norm(d); a0 = c + A([.030, -.001, -.032]); R = np.stack([d, A([0, 1., 0]), np.cross(d, A([0, 1., 0]))], 1); w = R[:, 2]
+    st = lambda x, ry, rz, n=44: A([a0 + d * x + A([0, 1., 0]) * ry * np.sign(math.sin(t)) * abs(math.sin(t)) ** .62 + w * rz * np.sign(math.cos(t)) * abs(math.cos(t)) ** .85 for t in np.linspace(0, 2 * math.pi, n, endpoint=False)])      # flattened tube
+    p += cyl(AL, a0 - d * .010, a0 + d * .004, .0128, 32, .0015)      # neck of the worm housing
+    p += loft(AL, [st(-.004, .0126, .0132), st(.004, .0140, .0165), st(.010, .0146, .0186), st(.016, .0146, .0186)], angle=40)
+    fl = [st(.0155, .0158, .0212), st(.0190, .0158, .0212)]; p += loft('steel_zinc', fl, bevel=.0006, angle=35) + sum((box('steel_zinc', a0 + d * .0148 + w * e * .0186 + A([0, k, 0]), (.0050, .0050, .0040), .0008, R=R) for e in (-1, 1) for k in (-.0070, .0070)), Part())
+    p += loft('steel_zinc', [st(.0185, .0144, .0184), st(.0880, .0144, .0184), st(.0940, .0136, .0174), st(.0968, .0110, .0145), st(.0974, .0070, .0085)], angle=50) + lathe('steel_zinc', [(.0078, 0), (.0070, .0050), (.0052, .0066), (0, .0070)], 28, a0 + d * .0970, d, angle=50)
+    lab = [st(x, .01455, .01855)[30:37] for x in (.034, .074)]; p += loft('plastic_white', lab, closed_v=False, caps=False, angle=60)      # type plate
+    # gear cover, ribbed, held by four clips
+    p += lathe('plastic_black', [(.0372, 0), (.0372, .0026), (.0356, .0040), (.0190, .0040), (.0176, .0026), (.0140, .0026), (.0128, .0042), (.0128, .0062), (.0112, .0074), (0, .0074)], 56, (c[0], yb - .0195, c[2]), (0, -1, 0), angle=28)
+    for k in range(12): a = k * math.pi / 6; p += box('plastic_black', (c[0] + .0272 * math.cos(a), yb - .0238, c[2] + .0272 * math.sin(a)), (.0150, .0014, .0014), .0004, R=rotm('y', -a))
+    for k in range(4): a = k * math.pi / 2 + .4; p += box('plastic_black', (c[0] + .0405 * math.cos(a), yb - .0178, c[2] + .0405 * math.sin(a)), (.0050, .0120, .0090), .0010, R=rotm('y', -a))
+    dog = [((.0092 if (k // 2) % 2 else .0076) * math.cos(a), (.0092 if (k // 2) % 2 else .0076) * math.sin(a)) for k, a in enumerate(np.linspace(0, 2 * math.pi, 40, endpoint=False))]; p += ring('steel_dark', (c[0], yb, c[2]), (0, 1, 0), .0130, .0094, .0060, 32) + extrude('steel_dark', A(dog) * .92 + c2, .0010, o=(0, yb + .0012, 0), R=XZ)
+    # control unit: lid with a seam, cooling ribs, vent membrane, shrouded socket
+    b = a0 + d * .055 + A([-.008, .000, -.0385]); L = lambda x, y, z: b + d * x + A([0, y, 0]) + w * z
+    p += box('plastic_black', L(0, .0035, 0), (.1080, .0170, .0380), .0025, R=R) + box('plastic_black', L(0, -.0085, 0), (.1040, .0075, .0350), .0022, R=R) + box('recess', L(0, -.0049, 0), (.1062, .0008, .0366), 0, R=R)
+    for k in range(9): p += box('plastic_black', L(-.0440 + k * .0070, -.0126, 0), (.0016, .0022, .0270), .0004, R=R)
+    p += lathe('plastic_grey', [(.0060, 0), (.0060, .0012), (.0048, .0018), (0, .0018)], 24, L(.0330, -.0122, 0), (0, -1, 0)) + sum((box('plastic_black', L(x, -.0040, e * .0186), (.0080, .0100, .0018), .0005, R=R) for x in (-.034, .030) for e in (-1, 1)), Part())
+    o = rounded([(-.0095, -.0145), (.0095, -.0145), (.0095, .0145), (-.0095, .0145)], .0020, .002); Rs = np.stack([A([0, 1., 0]), -w, d], 1); Rs = Rs if np.linalg.det(Rs) > 0 else np.stack([A([0, 1., 0]), w, d], 1)
+    return p + extrude('plastic_black', o, .0130, [offset2(o, .0016)], .0004, L(.0530, .0010, 0), Rs) + sum((box('copper', L(.0590, .0010 + y, z), (.0100, .0010, .0010), 0, R=R) for y in (-.0035, .0035) for z in np.linspace(-.0095, .0095, 5)), Part())
 def motor_plug(): d = A([.94, 0, -.34]); d /= np.linalg.norm(d); b = A([DRUM[0], .724, DRUM[2]]) + A([.030, -.001, -.032]) + d * .055 + A([-.008, 0, -.0385]); R = np.stack([d, A([0, 1., 0]), np.cross(d, A([0, 1., 0]))], 1); q = b + d * .073; return plug(q, R, 'plastic_grey') + tube('wire_loom', spline([q + d * .012, q + d * .035, (-.470, .728, .610), (-.485, .731, .600)], .008), .0042, 8), q, d
-def plug(c, R, m): return box(m, c, (.026, .016, .026), .002, R=R) + box('plastic_yellow', A(c) + A(R) @ A([0, -.0095, 0]), (.014, .004, .010), .001, R=R) + box(m, A(c) + A(R) @ A([-.008, -.0085, 0]), (.006, .003, .020), .0008, R=R)
+def plug(c, R, m):
+    """Connector housing: keyed body, latch arm with finger pad, secondary lock and a boot at the wire end."""
+    c, R = A(c, float), A(R, float); L = lambda x, y, z: c + R @ A([x, y, z], float); p = box(m, L(-.0035, 0, 0), (.0190, .0140, .0236), .0016, R=R) + box(m, L(.0085, 0, 0), (.0070, .0160, .0260), .0014, R=R)
+    for z in (-.0085, .0085): p += box(m, L(-.0045, -.0074, z), (.0165, .0016, .0018), .0004, R=R)      # keys
+    p += box(m, L(-.0030, -.0092, 0), (.0180, .0014, .0085), .0005, R=R) + box(m, L(.0050, -.0100, 0), (.0040, .0026, .0095), .0006, R=R) + box(m, L(.0072, -.0078, 0), (.0024, .0040, .0085), .0004, R=R)      # latch
+    for k in range(3): p += box(m, L(.0036 + k * .0014, -.0115, 0), (.0006, .0006, .0085), 0, R=R)
+    return p + box('plastic_yellow', L(-.0070, .0066, 0), (.0070, .0022, .0140), .0006, R=R) + lathe('rubber', [(.0074, 0), (.0066, .0018), (.0070, .0030), (.0060, .0044), (.0048, .0062), (0, .0062)], 20, L(.0118, 0, 0), R[:, 0], angle=40)
 SC = A([-.672, SH - .004, .405])
 def speaker():
     p = lathe('plastic_black', [(.098, 0), (.098, .004), (.090, .006), (.086, .003), (.080, .003), (.080, 0)], 56, SC, (0, -1, 0)) + lathe('rubber', [(.080, .002), (.076, .006), (.071, .006), (.067, .001)], 56, SC, (0, -1, 0), angle=70) + lathe('plastic_dark', [(.067, .001), (.050, -.008), (.028, -.018), (.024, -.018)], 56, SC, (0, -1, 0), angle=50) + lathe('plastic_black', [(.025, -.018), (.022, -.011), (.012, -.006), (0, -.005)], 40, SC, (0, -1, 0), angle=70) + lathe('steel_dark', [(.078, 0), (.066, .016), (.040, .024), (.040, 0)], 40, SC, (0, 1, 0), angle=40) + cyl('steel_zinc', SC + A([0, .022, 0]), SC + A([0, .038, 0]), .036, 40, .002)
@@ -175,11 +248,31 @@ SPK_A = [math.radians(a) for a in (90, 210, 330)]
 def speaker_plug(): c = SC + A([.086, -.007, .058]); R = rotm('y', math.radians(-35)); return plug(c, R, 'plastic_black') + tube('wire_loom', spline([c + A([.012, 0, .008]), c + A([.040, .004, .040]), (-.500, .731, .560)], .008), .0032, 8), c
 LK = A([.128, .795, .735])
 def lock():
-    p = box('plastic_black', LK + A([-.012, 0, 0]), (.052, .044, .150), .005, 3) + box('steel_zinc', LK + A([.016, .004, .015]), (.004, .058, .105), .002) + box('plastic_black', LK + A([-.030, .004, -.055]), (.040, .034, .046), .004); p += box('recess', LK + A([.0186, .004, .025]), (.0015, .016, .034), .0) + tube('steel', [LK + A([.0195, -.010, .035]), LK + A([.0195, .006, .030]), LK + A([.0195, .010, .018]), LK + A([.0195, -.010, .012])], .0036, 8)
-    p += box('steel_dark', LK + A([-.034, -.020, .030]), (.012, .006, .040), .001) + tube('steel', spline([LK + A([-.02, .012, .070]), LK + A([-.022, .018, .10]), (.105, .826, .795)], .01), .0022, 8)
-    for z in (-.032, .045): p += screw('bolt_black', LK + A([.026, .006, z]), (-1, 0, 0), .018, .0036, .0075, .004)
+    """Door latch: stamped plate with the striker slot, rotary catch behind it, ribbed plastic case with actuator."""
+    BL = 'plastic_black'; yz = lambda o: A(o) + A([LK[1], LK[2]]); f = [(-.026, -.038), (.032, -.038), (.032, .068), (-.026, .068), (-.026, .0325), (.012, .0325), (.012, .0155), (-.026, .0155)]      # slot open towards the cabin
+    pl = rounded(f, [.007, .007, .007, .007, .005, .007, .007, .005], .003); hs = [(.006, -.032), (.006, .045), (.020, .058)]; p = extrude('steel_zinc', yz(pl), .0028, [circle2(yz([h])[0], .0046, 20) for h in hs], .0006, (LK[0] + .0142, 0, 0), YZ)
+    p += loft('steel_zinc', [[(LK[0] + .0142 - dx, *yz([q])[0]) for q in offset2(pl, dd)] for dx, dd in ((0, .0002), (.0055, .0002), (.0055, .0014), (0, .0014))], caps=False, angle=40)      # turned-back edge
+    t = np.linspace(.62, 2 * math.pi - .62, 30); claw = [(.016 * math.cos(a + math.pi), .016 * math.sin(a + math.pi)) for a in t] + [(-.004, .0048), (.0020, .0044), (.0040, 0), (.0020, -.0044), (-.004, -.0048)]; p += extrude('steel_dark', yz(rounded(claw, .0012, .002) + A([.006, .024])), .0060, bevel=.0008, o=(LK[0] + .0068, 0, 0), R=YZ)      # catch
+    p += cyl('rubber', LK + A([.0105, .0030, .0150]), LK + A([.0160, .0030, .0150]), .0030, 14, .0006) + cyl('steel', LK + A([.0050, .0200, .0240]), LK + A([.0175, .0200, .0240]), .0042, 18, .0006) + cyl('steel', LK + A([.0050, .0180, -.0100]), LK + A([.0175, .0180, -.0100]), .0036, 18, .0006)
+    case = rounded([(-.040, -.070), (-.012, -.078), (.004, -.066), (.0125, -.052), (.0125, .072), (-.004, .078), (-.032, .074), (-.040, .058)], [.006, .008, .008, .006, .005, .008, .008, .008], .003) + A([LK[0], LK[2]]); p += extrude(BL, case, .0300, bevel=.0016, o=(0, LK[1] + .0220, 0), R=XZ) + extrude(BL, offset2(case, .0035), .0100, bevel=.0014, o=(0, LK[1] - .0080, 0), R=XZ)
+    for z in (-.048, -.030, -.012, .052): p += box(BL, LK + A([-.0145, -.0186, z]), (.0440, .0022, .0016), .0004)
+    for x in (-.0300, -.0140, .0010): p += box(BL, LK + A([x, -.0186, .000]), (.0016, .0022, .1160), .0004)
+    p += lathe(BL, [(.0150, 0), (.0150, .0060), (.0135, .0075), (.0060, .0075), (.0050, .0062), (0, .0062)], 36, LK + A([-.0150, -.0180, .022]), (0, -1, 0), angle=30)      # central-locking actuator
+    p += extrude('steel_dark', rounded([(-.0040, -.0220), (.0040, -.0220), (.0048, .0140), (.0150, .0200), (.0130, .0260), (-.0040, .0200)], .0025, .002) + A([LK[0] - .034, LK[2] + .030]), .0020, [circle2((LK[0] - .034, LK[2] + .012), .0022, 12)], .0004, (0, LK[1] - .0200, 0), XZ) + tube('steel', [LK + A([-.034, -.0205, .012]) + A([.0050 * math.cos(a), -.0018 + .0006 * a / 6, .0050 * math.sin(a)]) for a in np.linspace(0, 6 * math.pi, 60)], .0006, 6)      # release lever and its return spring
+    p += box(BL, LK + A([-.0420, .0020, -.0550]), (.0120, .0260, .0340), .0020) + box('recess', LK + A([-.0483, .0020, -.0550]), (.0006, .0200, .0280))      # socket
+    p += tube('steel', spline([LK + A([-.02, .012, .070]), LK + A([-.022, .018, .10]), (.105, .826, .795)], .01), .0022, 8) + cyl('plastic_white', LK + A([-.0200, .0120, .0700]), LK + A([-.0206, .0132, .0790]), .0045, 16, .0008)
+    for z in (-.032, .045): p += screw('bolt_black', LK + A([.0172, .006, z]), (-1, 0, 0), .018, .0036, .0078, .0042, 'torx', .0092)
     return p
-def handle_mech(): c = A([.095, .838, .800]); return box('plastic_black', c, (.170, .010, .046), .004) + box('steel_dark', c + A([.03, -.010, -.008]), (.060, .012, .020), .003) + cyl('steel', c + A([.062, -.024, .002]), c + A([.062, .006, .002]), .0105, 22, .001) + tube('steel', [c + A([-.04, -.010, .0]), c + A([.045, -.010, .0])], .003, 8)
+def handle_mech():
+    """Handle carrier behind the skin: windowed frame, lever with return spring, lock barrel and link."""
+    c = A([.075, .810, .831]); c2 = A([c[0], c[2]]); BL = 'plastic_black'; o = rounded([(-.086, -.020), (.080, -.024), (.088, -.010), (.088, .016), (.078, .024), (-.080, .022), (-.088, .010)], .006, .004); win = [rounded([(-.070, -.010), (-.022, -.010), (-.022, .012), (-.070, .012)], .004, .003), rounded([(-.012, -.011), (.034, -.011), (.034, .013), (-.012, .013)], .004, .003)]
+    p = extrude(BL, o + c2, .0050, [w + c2 for w in win], .0009, (0, c[1] + .0030, 0), XZ) + loft(BL, [np.stack([l[:, 0], np.full(len(l), y), l[:, 1]], 1) for l, y in ((o + c2, c[1]), (o + c2, c[1] - .0075), (offset2(o, .002) + c2, c[1] - .0075), (offset2(o, .002) + c2, c[1]))], caps=False, angle=40)
+    for x in (-.080, -.016, .040): p += box(BL, c + A([x, -.0048, 0]), (.0018, .0060, .0390), .0004)
+    p += extrude('steel_dark', rounded([(-.050, -.0060), (.040, -.0060), (.046, .0040), (.030, .0070), (-.050, .0050)], .003, .003) + c2, .0025, [circle2(c2 + A([-.042, 0]), .0024, 14)], .0005, (0, c[1] - .0080, 0), XZ) + cyl('steel', c + A([-.042, -.0140, 0]), c + A([-.042, .0040, 0]), .0022, 14, .0004)
+    p += tube('steel', [c + A([-.042 + .0062 * math.cos(a), -.0118 + .0050 * a / (10 * math.pi), .0062 * math.sin(a)]) for a in np.linspace(0, 10 * math.pi, 90)], .0007, 6)
+    p += lathe('alu_cast', [(.0120, -.004), (.0128, -.002), (.0128, .014), (.0110, .016), (.0110, .026), (.0090, .028), (0, .028)], 32, c + A([.062, .004, .002]), (0, -1, 0), angle=30) + box('steel_zinc', c + A([.062, -.0250, .002]), (.0180, .0020, .0060), .0006)
+    for x, z in ((-.076, .014), (.080, .014)): p += lathe('steel_zinc', [(.0030, 0), (.0056, 0), (.0056, .0030), (.0030, .0030)], 18, c + A([x, -.0050, z - .004]), (0, -1, 0))
+    return p + tube('steel', spline([c + A([.040, -.0100, -.002]), c + A([.052, -.0120, -.016]), LK + A([-.034, -.0215, .054])], .006), .0016, 8)
 HB = A([-.655, .7275, .712])
 def handle_cable():
     P = spline([HB + A([.030, 0, 0]), (-.540, .730, .735), (-.420, .731, .826), (-.180, .731, .834), (.010, .731, .826), (.075, .748, .790), LK + A([-.045, -.018, .035])], .008); p = tube('cable_housing', P, .0026, 8) + cyl('plastic_green' if False else 'plastic_grey', P[0], P[4], .0048, 14, .0008) + cyl('plastic_grey', P[-5], P[-1], .0048, 14, .0008); p += tube('cable', [HB + A([.002, 0, 0]), P[0]], .0009, 6) + sphere('steel_zinc', HB, .0036, 12)
@@ -195,7 +288,7 @@ def mirror_wiring(): return tube('wire_loom', spline([(-.745, .765, .950), (-.74
 def barrier():
     """Foam insulating mat over the inner sheet."""
     o = offset2(outline_lower(), .062); o = np.stack([o[:, 0], np.minimum(o[:, 1], np.interp(o[:, 0], [-.8, .15], [.842, .868]))], 1); o = resample(o, .014, True); hs = [circle2((SC[0], SC[2]), .101, 40), offset2(rounded([(-.742, .712), (-.590, .712), (-.480, .600), (-.480, .548), (-.720, .548)], .03, .012), 0)]
-    q, t = triangulate(o, hs, .028, [offset2(APER['access'], .012)]); y = lambda q: sheet_y(q[:, 0], q[:, 1]) - .0035 + .004 * inside(APER['access'], q) * smooth(0, .03, seg_dist(APER['access'], q)); P = np.stack([q[:, 0], y(q), q[:, 1]], 1); p = raw('foam', P, np.tile([0, -1., 0], (len(q), 1)), t)
+    q, t = triangulate(o, hs, .018, [offset2(APER['access'], .012)]); y = lambda q: np.minimum(sheet_y(q[:, 0], q[:, 1]), SH) - .0068 + .004 * inside(APER['access'], q) * smooth(0, .03, seg_dist(APER['access'], q)); P = np.stack([q[:, 0], y(q), q[:, 1]], 1); p = raw('foam', P, np.tile([0, -1., 0], (len(q), 1)), t)
     for l in [o] + hs: n = len(l); a = np.stack([l[:, 0], y(l), l[:, 1]], 1); m = offset2(l, -.01) - l; T = np.stack([m[:, 0], 0 * m[:, 0], m[:, 1]], 1); p += raw('foam', np.concatenate([a, a + A([0, .003, 0])]), np.concatenate([T, T]), [x for i in range(n) for x in ((i, (i + 1) % n, n + (i + 1) % n), (i, n + (i + 1) % n, n + i))])
     return p
 CLIPS = [(-.800, .470), (-.803, .690), (-.560, .292), (-.330, .291), (-.090, .292), (.095, .305), (.118, .490), (.126, .690), (-.445, .860), (-.090, .874)]

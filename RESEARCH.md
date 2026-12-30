@@ -40,16 +40,57 @@ Conflicts and gaps:
 - Speaker screws T35 on removal and T25 on refitting in the same guide. Left open.
 - No torque for the trim screws, no clip positions, no cable length, winding direction or tension were found.
 
+## Lamps and bulbs
+
+All pages below belong to the same third-party copy of the "A4 Mk2" manual and apply to vehicles up to October 2004.
+
+| Topic | Finding | Source |
+| --- | --- | --- |
+| Headlight bulbs | Dipped and main beam H7 55 W, turn signal 21 W orange, side light 5 W | [exploded view](https://workshop-manuals.com/audi/a4_mk2/vehicle_electrics/electrical_system/lights_lamps_switches_outside/halogen_headlights_vehicles_up_to_10.2004/halogen_headlights_exploded_view/) |
+| Headlight removal | Bolts 1 and 5 out, 2 and 4 only loosened, 6 Nm; right side needs the air duct removed | [removal](https://workshop-manuals.com/audi/a4_mk2/vehicle_electrics/electrical_system/lights_lamps_switches_outside/halogen_headlights_vehicles_up_to_10.2004/removing_and_installing_headlights/) |
+| Bulb access | Cover, connector, wire clip; range motor turned aside for the side light | [dipped](https://workshop-manuals.com/audi/a4_mk2/vehicle_electrics/electrical_system/lights_lamps_switches_outside/halogen_headlights_vehicles_up_to_10.2004/renewing_bulb_for_dipped_beam_headlights/), [main](https://workshop-manuals.com/audi/a4_mk2/vehicle_electrics/electrical_system/lights_lamps_switches_outside/halogen_headlights_vehicles_up_to_10.2004/renewing_bulb_for_main_beam_headlights/), [side light](https://workshop-manuals.com/audi/a4_mk2/vehicle_electrics/electrical_system/lights_lamps_switches_outside/halogen_headlights_vehicles_up_to_10.2004/renewing_bulb_for_side_lights/), [turn signal](https://workshop-manuals.com/audi/a4_mk2/vehicle_electrics/electrical_system/lights_lamps_switches_outside/halogen_headlights_vehicles_up_to_10.2004/renewing_bulb_for_turn_signal/) |
+| Front fog light | Grille with four hooks, 5 Nm, bulb turns anti-clockwise. Bulb type not stated | [lamp](https://workshop-manuals.com/audi/a4_mk2/vehicle_electrics/electrical_system/lights_lamps_switches_outside/fog_lights_vehicles_up_to_10.2004/removing_and_installing_fog_lights/), [bulb](https://workshop-manuals.com/audi/a4_mk2/vehicle_electrics/electrical_system/lights_lamps_switches_outside/fog_lights_vehicles_up_to_10.2004/renewing_fog_light_bulb/) |
+| Fog and side bulb types | H11 and WY5W listed for the 8E5 Avant | [fog](https://cararac.com/fog-bulbs/audi/a4.html), [indicators](https://cararac.com/indicator-bulbs/audi/a4.html) (bulb lists, medium confidence) |
+| Side turn signal | Pushed in the direction of travel | [removal](https://workshop-manuals.com/audi/a4_mk2/vehicle_electrics/electrical_system/lights_lamps_switches_outside/side-mounted_turn_signals/removing_and_installing_side-mounted_turn_signals/) |
+| Rear light, Avant | Bolt behind the lining plug, 6 Nm; aligning nut 12 Nm; four bulbs 21/5, 21, 21, 21 W | [removal](https://workshop-manuals.com/audi/a4_mk2/vehicle_electrics/electrical_system/lights_lamps_switches_outside/rear_lights_vehicles_up_to_10.2004/removing_and_installing_rear_light_and_bulb_carrier_(avant)/), [exploded view](https://workshop-manuals.com/audi/a4_mk2/vehicle_electrics/electrical_system/lights_lamps_switches_outside/rear_lights_vehicles_up_to_10.2004/rear_light_(avant)_exploded_view/) |
+| Number plate light | One bolt per lamp, 5 W | [removal](https://workshop-manuals.com/audi/a4_mk2/vehicle_electrics/electrical_system/lights_lamps_switches_outside/number_plate_light/removing_and_installing_number_plate_light/) |
+| Upper brake light, Avant | LED unit, renewed as a whole, five fastening elements | [removal](https://workshop-manuals.com/audi/a4_mk2/vehicle_electrics/electrical_system/lights_lamps_switches_outside/high-level_brake_light_vehicles_up_to_10.2004/removing_and_installing_high-level_brake_light_(avant)/) |
+| Tool sizes | T30 for the headlight, 8 mm for the rear light | [headlight](https://www.ifixit.com/Guide/2000+2001+2002+2003+2004+2005+Audi+A4+Headlight+Replacement+(via+Headlight+Assembly+Removal)/27319), [tail light](https://www.ifixit.com/Guide/2000+2001+2002+2003+2004+2005+2006+Audi+A4+(B6)+Tail+Light+Bulb+Replacement/88419) (community guides) |
+
+Not found: order of the rear bulbs in the carrier, bolt positions and fog light bolt drive. These are marked in the app.
+
 ## What in the 3D model is measured, estimated or illustrative
 
 | Part of the model | Basis |
 | --- | --- |
-| Body proportions, window line, shutlines, wheel positions | Measured from the drawing (low resolution; expect errors of 1–2 cm) |
-| Surface curvature, lamps, bumpers, grille | Estimated from photographs |
+| Overall proportions, window line, wheel positions | Measured from the drawing (low resolution; expect errors of 1–2 cm) |
+| Lamps, grille, bumpers, bonnet and tailgate joints, handles, fuel flap, mirrors, roof rails | Measured on four photographs, see below |
+| Surface curvature between those lines | Estimated from photographs |
 | Door layout: frame, rails, motor, openings, bolt positions | Position follows the manual's drawings; all sizes estimated |
 | Glass curvature (radius 1.25 m) and travel (0.40 m) | Estimated |
 | Trim clips, tension springs, wiring runs, cable routing, broken cable | Illustrative |
+| Shape of carriers, drum, motor, lock and other moving parts | Typical construction of such parts, not copied from the Audi originals |
 | Interior, engine bay, underbody, wheel design | Representative |
+
+## Checking the shape against photographs
+
+The body was compared with four photographs of two real Avants, [one silver](https://commons.wikimedia.org/wiki/Category:Audi_A4_Avant_B6) and one beige, each from the front right and the rear right. For every photograph the position and focal length of the camera were calculated from the wheel centres and fixed points on the body. The remaining error of these points is 1.1–1.4 pixels in pictures 1280 pixels wide. The app can then be viewed from exactly the same position, and outlines traced on the photograph can be projected onto the body.
+
+The first version, built from the drawing alone, differed most here:
+
+| Feature | Difference found | Now |
+| --- | --- | --- |
+| Rear lamps, lower edge | 95 mm too low | Follows the photographs |
+| Rings in the grille | 0.19 m wide instead of 0.27 m | Corrected |
+| Corners of the rear window | 10–13 cm too far back | Corrected |
+| Joint between bonnet and wing | About 5 cm too far out | Corrected |
+| Fuel flap | 46 mm too low | Corrected |
+| Door handles | About 3 cm too low, and too small | Corrected |
+| Nose above the wheels | About 22 mm too low | Corrected |
+| Mirrors | About 13 cm too far out | Corrected |
+| Visible rim | Smaller than a 15 inch rim | 15 inch flange |
+
+The two cars have other engines, wheels and trim, so equipment was not copied. The photographs were only viewed and are not included. The order of the headlight chambers (turn signal outside, dipped beam in the middle, main beam inside) was read from the photographs, where the projector lens sits in the middle. No text source confirms it.
 
 ## Materials
 

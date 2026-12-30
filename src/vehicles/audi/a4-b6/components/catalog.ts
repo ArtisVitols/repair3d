@@ -1,5 +1,6 @@
 import type { ChannelId, LayerId, MechanicalComponent, Vec3, Verification } from '../../../../types'
 import { PARTS, SPECS } from '../specifications/specs'
+import { addLamps } from './lamps'
 
 type Extra = Partial<Omit<MechanicalComponent, 'id' | 'name' | 'parent' | 'layer'>>
 const R: Verification = 'REFERENCE_BASED', I: Verification = 'ILLUSTRATIVE', V: Verification = 'VERIFIED'
@@ -18,19 +19,15 @@ ext('roof', 'Roof panel', 'Extended estate roof between windscreen and tailgate.
 ext('roof_rails', 'Roof rails', 'Longitudinal rails on three feet per side, mounting points for a roof carrier.')
 ext('bumper_front', 'Front bumper', 'Painted upper section with unpainted lower grille section, fog lamps and washer covers.')
 ext('bumper_rear', 'Rear bumper', 'Painted upper section, unpainted lower section.')
-ext('grille', 'Radiator grille', 'Chrome-framed grille with horizontal louvres.')
-ext('headlight_l', 'Headlight, left', 'Projector low beam, reflector high beam and indicator behind one clear lens.', { action: 'lights' })
-ext('headlight_r', 'Headlight, right', 'Projector low beam, reflector high beam and indicator behind one clear lens.', { action: 'lights' })
-ext('taillight_l', 'Rear light, left', 'Avant-specific upright rear lamp cluster.', { action: 'lights' })
-ext('taillight_r', 'Rear light, right', 'Avant-specific upright rear lamp cluster.', { action: 'lights' })
+ext('grille', 'Radiator grille', 'Chrome-framed grille with horizontal louvres. It is fixed to the bonnet and opens with it.')
 ext('sill_trim', 'Sill trims', 'Lower side cladding between the wheel arches.')
 ext('cowl', 'Cowl panel and wipers', 'Water deflector at the foot of the windscreen with the front wipers.')
+addLamps(add)
 ext('wheel_liners', 'Wheel arch liners', 'Splash protection inside the wheel arches.')
 const tg = (id: string, name: string, d: string, layer: LayerId = 'exterior') => add('tailgate', layer, id, name, d, { action: 'tailgate' })
 tg('tailgate_panel', 'Tailgate', 'Roof-hinged tailgate with licence-plate recess and roof-edge spoiler.')
 tg('tailgate_glass', 'Rear window', 'Heated rear window; moves with the tailgate.', 'glass')
 tg('rear_wiper', 'Rear wiper', 'Wiper arm and blade on the tailgate; the pivot passes through at the lower glass edge.')
-tg('brake_light_upper', 'Upper brake light', 'Third brake light in the roof-edge spoiler.')
 tg('tailgate_trim', 'Tailgate trim', 'Inner lining with grab recess and lock.', 'interior')
 for (const [s, n] of [['l', 'left'], ['r', 'right']] as const) {
   tg(`strut_body_${s}`, `Gas strut cylinder, ${n}`, 'Pressurised cylinder that carries the tailgate weight; pivots at the D-pillar.', 'structure')

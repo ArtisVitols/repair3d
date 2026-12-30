@@ -9,6 +9,8 @@ import { IconButton, Section, Toggle } from '../ui/controls'
 
 const LAYERS: [LayerId | 'tools' | 'labels' | 'arrows', string][] = [['exterior', 'Exterior'], ['interior', 'Interior trim'], ['structure', 'Structure'], ['glass', 'Glass'], ['electrical', 'Electrics'], ['regulator', 'Window regulator'], ['engine', 'Engine'], ['fasteners', 'Fasteners'], ['tools', 'Tools'], ['labels', 'Labels'], ['arrows', 'Movement arrows']]
 
+const GROUPS = [['door', 'Repairs: door and window'], ['lights', 'Repairs: light bulbs']] as const
+
 export function LeftPanel({ drawer }: { drawer: boolean }) {
   const [query, setQuery] = useState('')
   const set = useApp((s) => s.set), layers = useApp((s) => s.layers), procedure = useRepair((s) => s.procedure)
@@ -25,7 +27,7 @@ export function LeftPanel({ drawer }: { drawer: boolean }) {
           <ul className="py-1">{hits.length === 0 && <li className="px-3 py-2 text-muted">No component matches “{query}”.</li>}{hits.map((c) => <li key={c.id}><button className="w-full px-3 py-1 text-left hover:bg-panel-2" onClick={() => pick(c.id)}>{c.name}<span className="block text-xs text-muted">{ASSEMBLIES[c.parent]?.name}</span></button></li>)}</ul>
         ) : (
           <>
-            <Section title="Repair procedures"><ul className="-mx-3">{PROCEDURES.map((p) => <li key={p.id}><button data-procedure={p.id} className={`w-full border-l-2 px-3 py-1.5 text-left hover:bg-panel-2 ${procedure === p.id ? 'border-accent bg-panel-2' : 'border-transparent'}`} onClick={() => startProcedure(p.id)}>{p.title}<span className="block text-xs text-muted">{p.kind === 'education' ? 'Demonstration' : p.difficulty} · {p.steps.length} steps</span></button></li>)}</ul></Section>
+            {GROUPS.map(([group, title]) => <Section key={group} title={title}><ul className="-mx-3">{PROCEDURES.filter((p) => p.group === group).map((p) => <li key={p.id}><button data-procedure={p.id} className={`w-full border-l-2 px-3 py-1.5 text-left hover:bg-panel-2 ${procedure === p.id ? 'border-accent bg-panel-2' : 'border-transparent'}`} onClick={() => startProcedure(p.id)}>{p.title}<span className="block text-xs text-muted">{p.kind === 'education' ? 'Demonstration' : p.difficulty} · {p.steps.length} steps</span></button></li>)}</ul></Section>)}
             <Section title="Components"><ul className="-mx-3" role="tree" aria-label="Component hierarchy">{ASSEMBLIES.vehicle.children.map((id) => <Node key={id} id={id} depth={0} pick={pick} />)}</ul></Section>
             <Section title="Visibility">{LAYERS.map(([id, name]) => <Toggle key={id} label={name} on={layers[id]} onChange={(v) => set({ layers: { ...useApp.getState().layers, [id]: v } })} />)}</Section>
           </>

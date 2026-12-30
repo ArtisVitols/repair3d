@@ -1,7 +1,9 @@
 import { Camera, ChevronUp, DoorOpen, Lightbulb, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { explode, goPreset, inspectSpare, openMechanism, resetVehicle, setChannel, setInspection, toggle, toggleAllDoors, toggleCargoCover } from '../../engine/actions'
-import { invalidate } from '../../engine/runtime'
+import { ownedChannels } from '../../engine/animation/timeline'
+import { invalidate, procedureById } from '../../engine/runtime'
+import { useRepair } from '../../stores/repair'
 import { useApp, type ExplodeScope, type InspectionMode } from '../../stores/app'
 import type { ChannelId } from '../../types'
 import { CAMERAS } from '../../vehicles/audi/a4-b6'
@@ -15,7 +17,7 @@ function Menu({ label, icon, children }: { label: string; icon: ReactNode; child
   return <div ref={ref} className="relative"><button className={`btn ${open ? 'btn-on' : ''}`} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}><span className="@max-[430px]:hidden">{icon}</span>{label}<ChevronUp size={13} className="text-muted @max-[430px]:hidden" /></button>{open && <div className="absolute bottom-10 left-0 z-30 max-h-[60dvh] w-60 overflow-y-auto border border-line bg-panel py-1 shadow-lg shadow-black/40 max-sm:bottom-12">{children(() => setOpen(false))}</div>}</div>
 }
 function Row({ id, name }: { id: ChannelId; name: string }) {
-  const on = useApp((s) => (s.targets[id] ?? 0) > 0.5), locked = useApp((s) => s.mode === 'repair' && (id === 'door_fl' || id === 'window_fl'))
+  const on = useApp((s) => (s.targets[id] ?? 0) > 0.5), procedure = procedureById(useRepair((s) => s.procedure)), locked = !!procedure && ownedChannels(procedure).includes(id)
   return <button data-channel={id} role="menuitemcheckbox" aria-checked={on} disabled={locked} className="flex w-full items-center justify-between px-3 py-1.5 text-left hover:bg-panel-2" onClick={() => toggle(id)}><span>{name}</span><span className={`text-xs ${on ? 'text-select' : 'text-muted'}`}>{on ? 'Open' : 'Closed'}</span></button>
 }
 

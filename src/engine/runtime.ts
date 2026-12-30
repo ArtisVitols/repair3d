@@ -4,7 +4,7 @@ import { useApp } from '../stores/app'
 import { useRepair } from '../stores/repair'
 import { COMPONENTS, GROUP_EXPLODE, OPEN_ANGLE, PROCEDURES, partInfo } from '../vehicles/audi/a4-b6'
 import { Channels } from './animation/channels'
-import { evaluate, stepDuration, type AssemblyState } from './animation/timeline'
+import { evaluate, ownedChannels, stepDuration, type AssemblyState } from './animation/timeline'
 import { VehicleRig, type RigPose } from './assembly/rig'
 
 const rad = (d: number) => (d * Math.PI) / 180
@@ -81,7 +81,8 @@ export function tick(dt: number): boolean {
   const app = useApp.getState()
   const state = advanceRepair(dt)
   frame.state = state
-  if (state) for (const id of ['door_fl', 'window_fl'] as ChannelId[]) { // the procedure owns these two
+  const active = procedureById(useRepair.getState().procedure)
+  if (state && active) for (const id of ownedChannels(active)) {
     const v = state.channels[id] ?? 0
     if (frame.blend < 1) channels.setTarget(id, v); else channels.snap(id, v)
   }

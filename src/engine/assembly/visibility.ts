@@ -3,7 +3,8 @@ import type { LayerId } from '../../types'
 import { useApp } from '../../stores/app'
 import { componentOf, NEW } from '../../vehicles/audi/a4-b6'
 import { resolveMaterial, type SurfaceStyle } from '../materials/variants'
-import { frame, rig } from '../runtime'
+import { frame, procedureById, rig } from '../runtime'
+import { useRepair } from '../../stores/repair'
 
 export interface MeshEntry { mesh: Mesh; id: string; layer: LayerId; material: string }
 export const entries: MeshEntry[] = []
@@ -33,6 +34,9 @@ export function indexMeshes() {
 const FL = 'door_fl__'
 /** Visible from outside even when the door trim is fitted. */
 const FL_OUTER = new Set(['outer_skin', 'outer_handle', 'inner_shell', 'lock', 'trim_panel', 'trim_strip', 'interior_handle', 'pull_handle', 'switch_pack', 'window_frame', 'window_seal', 'glass', 'mirror', 'wiring_conduit', 'frame_bolt_4', 'bolt_cap'].map((x) => FL + x))
+/** Backs of the lamps: covered by body and lining unless a lamp is being worked on. */
+const BEHIND_REAR = /^(taillight_[lr]__|connector_(taillight|fog|side|brake)|taillight_(recess|bolt)|fog_(bolt|light_[lr]__)|side_indicator_[lr]__|plate_light_[lr]__|brake_light_clip)/
+const BEHIND_LAMPS = new RegExp(`${BEHIND_REAR.source}|^(headlight_[lr]__(cover|plug|spring|holder|motor)|headlight_(support|bolt)|connector_headlight|bay_cover|air_)`)
 const TECH_LAYERS = new Set<LayerId>(['regulator', 'electrical', 'fasteners'])
 
 export function applyVisibility(cameraBelow: boolean) {
@@ -41,7 +45,9 @@ export function applyVisibility(cameraBelow: boolean) {
   const mode = a.inspection
   const isolated = a.isolated ? new Set(a.isolated) : null
   const exploding = pose.explode.size > 0
-  const showNew = (pose.removed['door_fl__regulator__new'] !== undefined && s !== null)
+  /** Replacement parts exist only while a procedure uses them. */
+  const showNew = (id: string) => s !== null && [id, 'door_fl__regulator__new'].some((k) => pose.removed[k] !== undefined && (k === id || id.startsWith(FL)))
+  const lights = procedureById(useRepair.getState().procedure)?.group === 'lights'
   const oldOut = (pose.removed['door_fl__regulator'] ?? 0) > 0
   const plain = (mode === 'normal' || mode === 'technical') && !isolated && !exploding
   const doorTouched = Object.entries(pose.removed).some(([k, v]) => v > 0 && k.startsWith(FL) && !k.endsWith(NEW)) || !!s?.highlight.some((h) => h.startsWith(FL) && !FL_OUTER.has(h))
@@ -52,10 +58,11 @@ export function applyVisibility(cameraBelow: boolean) {
   for (const e of entries) {
     const base = e.id.replace(NEW, ''), isNew = base !== e.id
     let visible = a.layers[e.layer] && !a.hidden[base]
-    if (isNew && !showNew) visible = false
+    if (isNew && !showNew(e.id)) visible = false
     if (base === 'door_fl__cable_broken') visible = visible && a.mechanism.broken && !isNew
     else if (base === 'door_fl__regulator_cable' && a.mechanism.broken && !isNew && !oldOut) visible = false
     if (isolated && !isolated.has(base)) visible = false
+    if (plain && !lights && (hoodShut ? BEHIND_LAMPS : BEHIND_REAR).test(base)) visible = false
     if (doorSealed && e.id.startsWith(FL) && !FL_OUTER.has(e.id)) visible = false
     if (hoodShut && e.layer === 'engine') visible = false
     if (hoodShut && (e.id === 'battery' || e.id === 'engine_wiring' || e.id === 'hood_inner')) visible = false

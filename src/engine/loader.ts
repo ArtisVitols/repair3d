@@ -3,7 +3,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import type { Object3D } from 'three'
 import { Mesh } from 'three'
 import { useApp } from '../stores/app'
-import { NEW, vehicle } from '../vehicles/audi/a4-b6'
+import { NEW, REPLACEABLE, vehicle } from '../vehicles/audi/a4-b6'
 import { indexMeshes } from './assembly/visibility'
 import { getMaterial } from './materials/library'
 import { texturesReady } from './materials/textures'
@@ -28,7 +28,7 @@ export function loadVehicle(): Promise<void> {
     try {
       const a = vehicle.assets
       const [ext, door, int] = [load(a.exterior), load(a.doorDetail), load(a.interior)]
-      rig.add(await ext); set({ progress: 0.45 })
+      rig.add(await ext); for (const id of REPLACEABLE) rig.duplicate(id, NEW); set({ progress: 0.45 })
       rig.add(await door); rig.duplicate('door_fl__regulator', NEW); set({ progress: 0.7 })
       rig.add(await int); indexMeshes(); mark('exterior', 0.85); mark('door', 0.9); mark('interior', 1)
       rig.add(await load(a.engine)); indexMeshes(); mark('engine', 1)

@@ -77,10 +77,15 @@ function applyAction(state: AssemblyState, a: AnimationAction, time: number, liv
 
 const byTime = (s: RepairStep) => [...s.actions].sort((a, b) => a.at - b.at)
 
-/** Assembly before the first step: the replacement regulator waits on the bench, set to the travel of the old one. */
+/** Channels a procedure drives itself; the user cannot move them while it is open. */
+export function ownedChannels(p: RepairProcedure): ChannelId[] {
+  return [...new Set<ChannelId>(['door_fl', 'window_fl', ...(Object.keys(p.initial) as ChannelId[]), ...[...(p.completed ?? []), ...p.steps].flatMap((s) => s.actions.flatMap((a) => (a.channel ? [a.channel] : [])))])]
+}
+
+/** Assembly before the first step: replacement parts wait on the bench, a new regulator set to the travel of the old one. */
 function initialState(p: RepairProcedure): AssemblyState {
   const s: AssemblyState = { removed: {}, channels: { ...p.initial }, frozen: {}, opacity: {}, highlight: [], tool: null, explode: {} }
-  if (p.flags?.newRegulator) { s.removed.door_fl__regulator__new = 1; s.frozen.door_fl__regulator__new = 0.5 }
+  for (const id of p.replaces ?? []) { s.removed[`${id}__new`] = 1; if (id === 'door_fl__regulator') s.frozen[`${id}__new`] = 0.5 }
   return s
 }
 

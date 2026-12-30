@@ -107,6 +107,7 @@ export interface RepairStep {
   sources: string[]
 }
 
+export type BayId = 'door' | 'frame' | 'front_l' | 'front_r' | 'fog' | 'side' | 'rear' | 'plate' | 'high'
 export interface RepairProcedure {
   id: string
   title: string
@@ -121,6 +122,11 @@ export interface RepairProcedure {
   initial: Partial<Record<ChannelId, number>>
   /** Steps assumed done already; their end state is the starting state. */
   completed?: RepairStep[]
-  flags?: { brokenCable?: boolean; newRegulator?: boolean; bench?: boolean }
+  /** Work bay that receives the removed parts. */
+  bay?: BayId
+  /** Parts exchanged for a new one, which waits on the bench as `<id>__new`. */
+  replaces?: string[]
+  /** Heading in the list of procedures. */
+  group: 'door' | 'lights'
   steps: RepairStep[]
 }

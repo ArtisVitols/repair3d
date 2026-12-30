@@ -10,7 +10,7 @@ def trim_outline(front):
 # inner face depth of the trim panel (y as a function of x, z): arm-rest shelf, map pocket, upper roll
 def face(x, z, front):
     x, z = A(x, float), A(z, float); S = B.smooth; y = np.full_like(x + z, .697); c = .43 if front else .62
-    y = y + .030 * S(.80, .93, z)                                            # upper roll leans outboard
+    y = y + (.030 if front else .030 - .022 * S(.60, .98, x)) * S(.80, .93, z)                                            # upper roll leans outboard
     arm = np.exp(-((z - (.665 + (.03 * S(-.45, -.75, -x) if front else 0))) / .040) ** 4); lx = S(-.70, -.50, x) if front else S(.26, .40, x) * (1 - S(.80, .95, x)); y = y - .050 * arm * lx
     y = y - .020 * np.exp(-((z - .40) / .085) ** 4) * (S(-.55, -.42, x) if front else S(.28, .36, x) * (1 - S(.68, .78, x)))      # pocket bulge
     if front: y = y - .010 * np.exp(-((np.hypot(x + .645, z - .420)) / .100) ** 8)     # speaker boss
@@ -42,7 +42,7 @@ def trim_panel(front):
     """Door card without strip, handle and switches (those are separate parts)."""
     hr, _ = handle_recess(front); holes = [hr]
     if front: holes.append(circle2(SPK[:2], SPK[2], 44))
-    p = surf('trim_soft', trim_outline(front), holes, front, ret=.742)
+    p = surf('trim_soft', trim_outline(front), holes, front, ret=.742 if front else .722)
     ins = rounded([(-.40, .610), (.110, .628), (.108, .50), (-.36, .50)] if front else [(.40, .625), (.835, .640), (.775, .52), (.385, .515)], .03, .014); p += surf('trim_insert', ins, (), front, .0025, depth=.004)
     if front:
         c = circle2(SPK[:2], SPK[2] - .001, 44); q, t = triangulate(c, h=.03); d = np.hypot(q[:, 0] - SPK[0], q[:, 1] - SPK[1]); y = face(q[:, 0], q[:, 1], front) - .004 + .010 * (d / SPK[2]) ** 2; p += raw('plastic_dark', np.stack([q[:, 0], y, q[:, 1]], 1), np.stack([.2 * (q[:, 0] - SPK[0]) / SPK[2], -np.ones(len(q)), .2 * (q[:, 1] - SPK[1]) / SPK[2]], 1), t)

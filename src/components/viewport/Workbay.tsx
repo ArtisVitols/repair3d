@@ -9,7 +9,7 @@ import { useApp } from '../../stores/app'
 import { useRepair } from '../../stores/repair'
 import { REMOVAL, TOOL_ANCHORS, TOOLS } from '../../vehicles/audi/a4-b6'
 import { procedureById } from '../../engine/runtime'
-import { HOLDERS, STANDS, TROLLEYS, TROLLEY_TOP } from '../../vehicles/audi/a4-b6/assemblies/workbay'
+import { BAYS } from '../../vehicles/audi/a4-b6/assemblies/workbay'
 
 function Box({ p, s, m }: { p: [number, number, number]; s: [number, number, number]; m: string }) { return <mesh position={p} material={getMaterial(m)}><boxGeometry args={s} /></mesh> }
 
@@ -17,20 +17,20 @@ function Box({ p, s, m }: { p: [number, number, number]; s: [number, number, num
 export function Workbay() {
   const id = useRepair((s) => s.procedure)
   const p = procedureById(id)
-  if (!p?.flags?.bench) return null
-  const big = p.steps.concat(p.completed ?? []).some((s) => s.id === 'frame-out')
+  if (!p?.bay) return null
+  const bay = BAYS[p.bay]
   return (
     <group>
-      {TROLLEYS.slice(0, big ? 2 : 1).map((t, i) => (
+      {bay.trolleys.map((t, i) => (
         <group key={i} position={t.center}>
           <Box p={[0, -0.0, 0]} s={t.size} m="bench" />
           <Box p={[0, 0.016, 0]} s={[t.size[0] - 0.03, 0.004, t.size[2] - 0.03]} m="rubber" />
-          <Box p={[0, -TROLLEY_TOP + 0.17, 0]} s={[t.size[0] - 0.06, 0.02, t.size[2] - 0.06]} m="bench" />
-          {[-1, 1].flatMap((x) => [-1, 1].map((z) => <Box key={`${x}${z}`} p={[(x * (t.size[0] - 0.05)) / 2, -TROLLEY_TOP / 2 + 0.03, (z * (t.size[2] - 0.05)) / 2]} s={[0.032, TROLLEY_TOP - 0.06, 0.032]} m="bench_frame" />))}
+          <Box p={[0, -t.center[1] + 0.17, 0]} s={[t.size[0] - 0.06, 0.02, t.size[2] - 0.06]} m="bench" />
+          {[-1, 1].flatMap((x) => [-1, 1].map((z) => <Box key={`${x}${z}`} p={[(x * (t.size[0] - 0.05)) / 2, -t.center[1] / 2 + 0.03, (z * (t.size[2] - 0.05)) / 2]} s={[0.032, t.center[1] - 0.06, 0.032]} m="bench_frame" />))}
         </group>
       ))}
-      {HOLDERS.filter((h) => big || ['trim', 'speaker', 'motor'].includes(h.id)).map((h) => <Box key={h.id} p={h.center} s={h.size} m="foam" />)}
-      {STANDS.slice(0, big ? 3 : 1).map((s, i) => (
+      {bay.holders.map((h) => <Box key={h.id} p={h.center} s={h.size} m={h.label === 'Soft cloth' ? 'fabric_side' : 'foam'} />)}
+      {bay.stands.map((s, i) => (
         <group key={i} position={s.center} rotation={[0, 0, (10 * Math.PI) / 180]}>
           {[-1, 1].map((k) => <Box key={k} p={[0, s.height / 2, (k * s.width) / 3]} s={[0.035, s.height, 0.05]} m="bench_frame" />)}
           <Box p={[0.012, 0.16, 0]} s={[0.05, 0.04, s.width]} m="rubber" />
