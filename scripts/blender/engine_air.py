@@ -24,6 +24,7 @@ def spots(o, d, reach, a=0., n=2, a0=None):
     R = frame_to(d); return [A(o) + R[:, 0] * reach * math.cos(a + 2 * math.pi * k / n) + R[:, 1] * reach * math.sin(a + 2 * math.pi * k / n) for k in range(n)]
 def ell(p, d, a, b, n=28, up=(0, 0, 1)): R = frame_to(d, up); t = np.linspace(0, 2 * math.pi, n, endpoint=False); return A(p) + np.outer(np.cos(t) * a, R[:, 0]) + np.outer(np.sin(t) * b, R[:, 1])
 TFL = [(.046, .008), (.036, .021), (-.036, .021), (-.046, .008), (-.036, -.012), (-.010, -.036), (.010, -.036), (.036, -.012)]; TF3 = [(.0345, .0085), (-.0345, .0085), (0, -.0270)]
+TFL, TF3 = ([(y, -x) for x, y in q] for q in (TFL, TF3))      # long side along the shaft: two studs drop into the waist and behind the housing, the third stands outside. Across the shaft a nut would sit right above the volute.
 def flange3(mat, o, d, r, t): return plate(mat, o, d, TFL, t, [(0, 0, r)] + [(*q, .0044) for q in TF3], .008)
 def studs3(): R = frame_to(Z_); return [IN_T + R @ A([x, y, 0]) for x, y in TF3]
 def seam(mat, P, w=.0028, h=.0022, up=(0, 0, 1)): return sweep(mat, P, [(-h, -w / 2), (h, -w * .35), (h, w * .35), (-h, w / 2)], up=up, angle=30)
@@ -51,6 +52,8 @@ def turbo():
     for k in range(5): a = .9 + k * 2 * math.pi / 5; q = A([0, .0465 * math.cos(a), .0465 * math.sin(a)]); p += hex_bolt(SD, TT + q - X_ * .0175, X_, .010, .006, .003, 0, 1.4)
     p += ring(AL, OUT_C + Z_ * .004, Z_, .0190, .0135, .007, 34, .001) + ring(AL, OUT_C + Z_ * .018, Z_, .0192, .0135, .005, 34, .001)      # groove for the plug-in connector
     p += lathe(IR, [(.0, .024), (.0110, .024), (.0110, .040), (0, .040)], 24, (TT + TC) / 2, Z_) + box('marking', TC + A([-.020, -.0335, .020]), (.020, .0006, .012), .0001, 1)
+    p += flange2(IR, (TT + TC) / 2 - Z_ * .0357, Z_, .0070, .019, .0110, .69, .0032)      # face for the oil return pipe
+    p += sum((thread(ZN, o - X_ * .012, X_, .0038, .034) for o in exhaust_studs()), Part())      # the studs for the exhaust pipe sit in the turbine housing and leave with it
     return p + box(ZN, TC + A([.030, .040, .038]), (.044, .012, .004), .001) + cyl(IR, LP - X_ * .003, LP + X_ * .024, .0070, 18, .001) + box(IR, LP + A([.010, -.018, .004]), (.020, .034, .012), .003)
 def blades(mat, o, d, prof, n, twist, lean=0., m=7, phase=0.):
     """Wheel blades: prof = [(height, hub radius, tip radius)], turning by `twist` over the height."""
@@ -98,34 +101,35 @@ def intake_soot():
         o, d, R0, R1 = ((x, HR + .0020, ZI), -Y_, .0162, .0068) if x else (PL[0] + X_ * .0022, X_, .0268, .0125); m = 30; F = frame_to(d); a = np.arange(m) * 2 * math.pi / m; k = R1 * (1 + .30 * r.random(m)); o = A(o, float)
         q = lambda rad, h: np.c_[rad * np.cos(a), rad * np.sin(a), np.broadcast_to(h, m)] @ F.T + o; p += loft('sludge', [q(np.full(m, R0), 0.), q((R0 + k) / 2, .0012 + .0022 * r.random(m)), q(k, .0006), q(k, -.010)], caps=False, angle=70)
     return p
-def return_gasket(): return flange2('galv', (TT + TC) / 2 - Z_ * .0402, Z_, .0074, .016, .0010, .4, .0034)
+def return_gasket(): return flange2('galv', (TT + TC) / 2 - Z_ * .0370, Z_, .0074, .019, .0010, .69, .0034)
 def oil_supply():
-    a = (TT + TC) / 2 + Z_ * .052; P = spline([a, a + Z_ * .016, a + A([.004, .008, .040]), (-1.512, .258, .584), (-1.470, .284, .604), (-1.375, .296, .604), (-1.300, .240, .602), (-1.282, .140, .600), (-1.276, -.020, .560), (-1.300, -.125, .520), (-1.420, -.165, .505), (-1.545, -.170, .500)], .010); p = tube('steel_zinc', P, .0036, 12)
+    a = (TT + TC) / 2 + Z_ * .052; P = spline([a, a + Z_ * .016, a + A([.004, .008, .040]), (-1.512, .262, .580), (-1.475, .318, .592), (-1.375, .330, .596), (-1.300, .260, .600), (-1.282, .140, .600), (-1.276, -.020, .560), (-1.300, -.125, .520), (-1.420, -.165, .505), (-1.545, -.170, .500)], .010); p = tube('steel_zinc', P, .0036, 12)
     for t in (.40, .80): q, d = at(P, t); p += worm_clamp(q, d, .0040, .010)
     return p + hex_bolt(ZN, a - Z_ * .012, -Z_, .014, .014, .004, 0, 0) + hex_bolt(ZN, a + Z_ * .010, Z_, .015, .012, .004, 0, 0) + ring(ZN, P[-1], Y_, .009, .0045, .010, 20, .0008), P
 def oil_return():
-    a = (TT + TC) / 2 - Z_ * .036; P = spline([a, a - Z_ * .018, a + A([-.022, -.030, -.044]), a + A([-.040, -.075, -.062]), (-1.590, .148, .330)], .008); p, _ = hose(ZN, [P[0], *P[4:-4:4], P[-1]], .0068, .006, 14, 0, (.42, .78, .0045, .0016))
-    return p + flange2(ZN, a - Z_ * .004, Z_, .0070, .016, .004, .4, .0032) + hex_bolt(ZN, P[-1] + unit(P[-3] - P[-1]) * .010, unit(P[-3] - P[-1]), .020, .012, .006, 0, 0), P
-def return_bolts(k): o = spots((TT + TC) / 2 - Z_ * .040, Z_, .016, .4)[k]; return allen_bolt(ZN, o, Z_, .0050, .005, .003, .012), o
+    a = (TT + TC) / 2 - Z_ * .036; P = spline([a, a - Z_ * .018, a + A([-.022, -.018, -.044]), a + A([-.046, -.040, -.064]), (-1.600, .176, .325)], .008); p, _ = hose(ZN, [P[0], *P[4:-4:4], P[-1]], .0068, .006, 14, 0, (.42, .78, .0045, .0016))
+    return p + flange2(ZN, a - Z_ * .0051, Z_, .0070, .019, .004, .69, .0032) + hex_bolt(ZN, P[-1] + unit(P[-3] - P[-1]) * .010, unit(P[-3] - P[-1]), .020, .012, .006, 0, 0) + cyl(ZN, P[-1], P[-1] + unit(P[-3] - P[-1]) * .022, .0085, 18, .001) + hex_bolt(ZN, P[-1] + unit(P[-3] - P[-1]) * .032, unit(P[-3] - P[-1]), .018, .012, .006, 0, 0), P
+def return_bolts(k): o = spots((TT + TC) / 2 - Z_ * .0412, Z_, .019, .69)[k]; return allen_bolt(ZN, o, Z_, .0050, .007, .003, .012), o
 def turbo_gasket(): return flange3('galv', IN_T + Z_ * .0082, Z_, .0168, .0012)
 def exhaust_gasket(): return plate('galv', OUT_T + X_ * .0002, X_, OFL, .0012, [(0, 0, .0242)] + [(*q, .0045) for q in OF3], .010)
 def exhaust_studs(): R = frame_to(X_); return [OUT_T + R @ A([x, y, .0]) for x, y in OF3]
 def front_pipe():
     """First part of the exhaust pipe with its flange; the rest belongs to the underbody."""
-    o = OUT_T + X_ * .0016; return plate(SD, o, X_, OFL, .010, [(0, 0, .0235)] + [(*q, .0045) for q in OF3], .010) + tube(SD, spline([o + X_ * .004, o + A([.030, 0, -.001]), (-1.352, .235, .425), (-1.345, .235, .385)], .008), .0275, 22, caps=False)
+    o = OUT_T + X_ * .0016; P = spline([o + X_ * .004, o + A([.030, 0, -.001]), (-1.352, .235, .425), (-1.345, .235, .385)], .008); return plate(SD, o, X_, OFL, .010, [(0, 0, .0235)] + [(*q, .0045) for q in OF3], .010) + tube(SD, P, .0275, 22, caps=False), P      # with its line: it yields when it is pushed back off the studs
 TBB = [TT + A([-.022, .012, -.0545]), A([-1.520, .186, .322])]
 def turbo_bracket():
     a, b = TBB; P = spline([a + A([0, .010, .004]), a + A([-.002, .012, -.018]), a + A([-.012, .008, -.040]), b + A([0, .010, .022]), b + A([0, .002, .002]), b - Y_ * .006], .006)
     return tube('steel_zinc', P[2:], .0095, 16) + link_bar('steel_zinc', [a + Z_ * .012, a - Z_ * .016], .024, .006, h=.006, up=(0, 1, 0), web=False) + cyl('steel_zinc', b - Y_ * .034, b + Y_ * .012, .0088, 18, .001)
-def bracket_bolt(k): o = TBB[0] + Y_ * .0035 if k == 0 else TBB[1] + Y_ * .012; return hex_bolt(ZN, o, -Y_, .013, .008, .004, .020 if k == 0 else .070, 1.5), o
+def bracket_bolt(k): o = TBB[0] + Y_ * .0035 if k == 0 else TBB[1] + Y_ * .012; c = .005 if k == 0 else 0; return hex_bolt(ZN, o, -Y_, .013, .008, .004, .020 if k == 0 else .070, 1.5, collar=c), o + Y_ * c
 
 # ------------------------------------------------------------------ manifolds
+EA, GA = .785, 1.75      # angle of the two bolts at either end of the EGR pipe: beside the pipe, so that a tool reaches them
 EG = A([-1.412, .236, .556])                                              # EGR outlet of the exhaust manifold, faces outwards
 def exhaust_manifold():
     p = Part(); log = spline([(-1.712, .186, .582), (-1.62, .192, .574), (-1.520, .192, .566), (-1.44, .192, .570), (-1.372, .186, .582)], .012); p += tube(IR, log, np.interp(np.linspace(0, 1, len(log)), [0, .3, .62, 1], [.0175, .0215, .0245, .0175]), 20)
     for x in XE: p += tube(IR, spline([(x, HR + .004, ZE), (x, .163, ZE - .002), (x + (-1.51 - x) * .10, .188, .578)], .006), .0185, 18) + flange2(IR, (x, HR, ZE), Y_, .0150, .026, .010, .52)
     p += tube(IR, spline([(-1.515, .192, .568), (-1.500, .232, .566), (-1.480, .270, .552), IN_T + Z_ * .017], .006), .0215, 20) + flange3(IR, IN_T + Z_ * .0095, Z_, .0165, .010)
-    p += tube(IR, spline([(-1.412, .190, .572), (-1.412, .212, .560), EG - Y_ * .004], .005), .0130, 16) + flange2(IR, EG - Y_ * .009, Y_, .0115, .024, .009, .55); p += seam(IR, log[2:-2] + A([0, .0225, 0]), up=(0, 1, 0))
+    p += tube(IR, spline([(-1.412, .190, .572), (-1.412, .212, .560), EG - Y_ * .004], .005), .0130, 16) + flange2(IR, EG - Y_ * .009, Y_, .0115, .024, .009, GA); p += seam(IR, log[2:-2] + A([0, .0225, 0]), up=(0, 1, 0))
     for x in XE:
         for q in spots((x, HR + .011, ZE), Y_, .026, .52): p += hex_bolt(ZN, q, -Y_, .012, .008, .004, 0, 1.5)
     for x in (-1.712, -1.690, -1.585): p += cyl(IR, (x, .196, .560 if x > -1.7 else .584), (x, .230 if x > -1.7 else .226, .560 if x > -1.7 else .584), .0085, 16, .001)      # stud bosses of heat shield and bracket
@@ -135,7 +139,8 @@ def heat_shield():
     a, b, y0, y1, z0, z1 = -1.700, -1.580, .176, .243, .528, .612; o = rounded([(a, y0), (a, y1), (b + .012, y1), (b, y1 - .016), (b, y0)], .016, .004, closed=False); n = len(o); p = Part()
     S = [[(x, y, z0) for x, y in o], [(x, y, z0 + .004) for x, y in o], [(x, y, z1 - .016) for x, y in o]] + [[(np.clip(x, a + d, b - d), y - (d if y > y0 + .02 else 0), z1 - .016 + e) for x, y in o] for d, e in ((.002, .008), (.007, .0135), (.016, .016))]
     p += loft('galv', S, closed_v=False, caps=False, angle=50); q = S[-1]; p += loft('galv', [q, [(x, y0, z) for x, y, z in q]], closed_v=False, caps=False, angle=50)
-    p += seam('galv', [(-1.640, y1 + .0004, z0 + .006), (-1.640, y1 + .0004, z1 - .020)], .010, .0022, (0, 1, 0)); return p + sum((lathe('galv', [(0, .0004), (.0100, .0004), (.0120, -.0008)], 24, (x, y1 + .001, .560), Y_) + hex_bolt(ZN, (x, y1 + .0015, .560), -Y_, .010, .006, .003, 0, 1.8) for x in (-1.675, -1.608)), Part())
+    p += seam('galv', [(-1.640, y1 + .0004, z0 + .006), (-1.640, y1 + .0004, z1 - .020)], .010, .0022, (0, 1, 0)); p = p.punch((-1.657, .165, .586), (-1.631, .260, .620))      # notch for the key of the intake bolt behind it
+    return p + sum((lathe('galv', [(0, .0004), (.0100, .0004), (.0120, -.0008)], 24, (x, y1 + .001, .560), Y_) + hex_bolt(ZN, (x, y1 + .0015, .560), -Y_, .010, .006, .003, 0, 1.8) for x in (-1.675, -1.608)), Part())
 PL = spline([(-1.392, .195, .676), (-1.46, .211, .684), (-1.56, .214, .680), (-1.66, .208, .669), (-1.775, .196, .654)], .012)
 def intake_manifold():
     """Cast aluminium: collector falling from the inlet flange at the rear to the first cylinder, four short runners and one head flange."""
@@ -163,25 +168,25 @@ def intake_bolt(k): x, z = IMB[k]; o = A([x, HR + .030, z]); return allen_bolt(Z
 EV = A([-1.350, .195, .676])
 def egr_valve():
     p = lathe(AL, [(.0270, -.0415), (.0330, -.0415), (.0330, .034), (.0350, .036), (.0350, .046), (.0300, .046)], 44, EV, X_, angle=28) + plate(AL, EV - X_ * .0418, X_, [(.045, -.030), (.045, -.012), (.014, .045), (-.014, .045), (-.045, -.012), (-.045, -.030)], .009, [(0, 0, .0270)], .010)
-    p += lathe(BK, [(.0290, .044), (.0375, .044), (.0385, .047), (.0385, .060), (.0360, .063), (.0325, .063), (.0325, .080), (.0338, .082), (.0338, .086), (.0290, .086)], 44, EV, X_, angle=28) + sum((box(BK, EV + A([.0535, .0385 * math.cos(a), .0385 * math.sin(a)]), (.013, .0022, .0022), .0004, 1, R=rotm('x', a)) for a in np.linspace(0, 2 * math.pi, 22, endpoint=False)), Part())
+    p += lathe(BK, [(.0290, .044), (.0375, .044), (.0385, .047), (.0385, .060), (.0360, .063), (.0325, .063), (.0325, .076), (.0338, .078), (.0338, .082), (.0290, .082)], 44, EV, X_, angle=28) + sum((box(BK, EV + A([.0535, .0385 * math.cos(a), .0385 * math.sin(a)]), (.013, .0022, .0022), .0004, 1, R=rotm('x', a)) for a in np.linspace(0, 2 * math.pi, 22, endpoint=False)), Part())
     p += cyl(AL, EV + Z_ * .020, EV + Z_ * .036, .0190, 32, .002) + lathe('steel_zinc', [(0, .034), (.0330, .034), (.0345, .037), (.0370, .038), (.0370, .042), (.0345, .043), (.0300, .049), (.0190, .051), (.0175, .060), (.0150, .063), (0, .063)], 44, EV, Z_, angle=35) + tube('steel_zinc', [EV + A([-.012, 0, .056]), EV + A([-.030, .006, .056])], .0026, 12)
-    p += cyl(AL, EV - Z_ * .028, EV - Z_ * .040, .0170, 28, .001) + flange2(AL, EV - Z_ * .0465, Z_, .0125, .024, .008, .5)
+    p += cyl(AL, EV - Z_ * .028, EV - Z_ * .040, .0170, 28, .001) + flange2(AL, EV - Z_ * .0465, Z_, .0125, .024, .008, EA)
     for q in ((.045, -.021), (.0, .038), (-.045, -.021)): R = frame_to(X_); o = EV - X_ * .0335 + R @ A([*q, 0]) * A([1, .92, .92]); p += allen_bolt(ZN, o, -X_, .0055, .006, .003, 0)
     return p
-FL = EV + A([.022, .041, .000]); FC = EV + A([-.030, .062, -.046]); FP = FL + A([.0130, .004, -.0052]); FCLOSE = 1.28      # shaft of the flap, its vacuum unit, pin of the lever at rest (flap open)
+FL = EV + A([.022, .041, .000]); FC = EV + A([-.045, .066, .004]); FP = FL + A([.0130, .004, -.0052]); FCLOSE = 1.28      # shaft of the flap, its vacuum unit, pin of the lever at rest (flap open)
 def flap_unit():
     d = unit(FP - FC); p = lathe('bolt_black', [(0, -.018), (.0150, -.018), (.0215, -.012), (.0240, -.002), (.0240, .003), (.0215, .006), (.0170, .015), (0, .017)], 34, FC, d, angle=35) + tube('bolt_black', [FC - d * .016, FC - d * .029], .0027, 12)
-    R = frame_to(d); return p + link_bar('galv', [FC + R[:, 0] * .010 + d * .010, FC + A([.006, -.020, .020]), EV + A([-.012, .034, -.010])], .024, .0025, h=.006, web=False, up=(0, 1, 0), scale=([0, 1], [1, 1])) + sum((allen_bolt(ZN, EV + A([-.012 + s * .008, .0355, -.010]), -Y_, .0045, .004, .0025, 0) for s in (-1, 1)), Part())
+    R = frame_to(d); return p + link_bar('galv', [FC + R[:, 0] * .010 + d * .010, FC + A([.012, -.020, -.012]), EV + A([-.012, .034, -.010])], .024, .0025, h=.006, web=False, up=(0, 1, 0), scale=([0, 1], [1, 1])) + sum((allen_bolt(ZN, EV + A([-.012 + s * .008, .0355, -.010]), -Y_, .0045, .004, .0025, 0) for s in (-1, 1)), Part())
 def flap_rod(): d = unit(FP - FC); return tube('steel', [FC + d * .006, FP + Y_ * .002], .0021, 10) + ring(ZN, FP + Y_ * .002, Y_, .0050, .0022, .004, 16, .0005)
 def egr_oring(): return torus(RB, EV - X_ * .0418, X_, .0302, .0017, 40, 10)
 E1 = EV - Z_ * .0465
 def egr_pipe():
-    P = [E1 - Z_ * .008, E1 - Z_ * .022, E1 + A([-.004, .018, -.050]), E1 + A([-.022, .064, -.084]), EG + A([-.006, .040, -.004]), EG + Y_ * .001]; p, _ = hose('steel', P, .0125, .004, 18, 0, (.10, .42, .0052, .0026))
-    return p + flange2('steel', E1 - Z_ * .0088, Z_, .0125, .024, .0075, .5) + flange2('steel', EG + Y_ * .0012, Y_, .0125, .024, .0075, .55), spline(P, .006)
-def egr_gasket(k): return flange2('galv', E1 - Z_ * .0012, Z_, .0128, .024, .0011, .5) if k == 0 else flange2('galv', EG, Y_, .0128, .024, .0011, .55)
-def egr_bolt(k): o = spots(E1 - Z_ * .0090, Z_, .024, .5)[k]; return allen_bolt(ZN, o, Z_, .0060, .007, .0036, .018), o
-def egr_nut(k): o = spots(EG + Y_ * .0088, Y_, .024, .55)[k]; return hex_bolt(ZN, o, -Y_, .012, .008, .0040, .000, 1.6), o
-def egr_studs(): return sum((thread(ZN, o - Y_ * .012, Y_, .0036, .032) for o in spots(EG + Y_ * .0088, Y_, .024, .55)), Part()) + sum((thread(ZN, o - X_ * .012, X_, .0038, .034) for o in exhaust_studs()), Part()) + sum((thread(ZN, o + Z_ * .012, -Z_, .0038, .032) for o in studs3()), Part())
+    P = [E1 - Z_ * .008, E1 - Z_ * .022, E1 + A([.012, .010, -.050]), E1 + A([-.018, .064, -.084]), EG + A([-.006, .040, -.004]), EG + Y_ * .001]; p, _ = hose('steel', P, .0125, .004, 18, 0, (.10, .42, .0052, .0026))
+    return p + flange2('steel', E1 - Z_ * .0088, Z_, .0125, .024, .0075, EA) + flange2('steel', EG + Y_ * .0012, Y_, .0125, .024, .0075, GA), spline(P, .006)
+def egr_gasket(k): return flange2('galv', E1 - Z_ * .0012, Z_, .0128, .024, .0011, EA) if k == 0 else flange2('galv', EG, Y_, .0128, .024, .0011, GA)
+def egr_bolt(k): o = spots(E1 - Z_ * .0090, Z_, .024, EA)[k]; return allen_bolt(ZN, o, Z_, .0060, .007, .0036, .0140), o
+def egr_nut(k): o = spots(EG + Y_ * .0088, Y_, .024, GA)[k]; return hex_bolt(ZN, o, -Y_, .012, .008, .0040, .000, 1.6), o
+def egr_studs(): return sum((thread(ZN, o - Y_ * .012, Y_, .0036, .032) for o in spots(EG + Y_ * .0088, Y_, .024, GA)), Part()) + sum((thread(ZN, o + Z_ * .012, -Z_, .0038, .0275) for o in studs3()), Part())
 
 # ------------------------------------------------------------------ air path
 MO, MD = A([-1.712, .366, .642]), unit([-.80, -.58, -.12])                 # outlet of the air filter cover, faces front and inwards
@@ -198,7 +203,8 @@ def intake_hose():
     for t in (.57, .66, .76, .87): q, d = at(L, t); p += ring(RB, q, d, .0368, .0330, .0032, 30, .0006)
     q, d = at(L, .62); e = A([-1.812, .262, .600]); p += tube(RB, [q + A([.004, 0, .010]), e], .0135, 18) + ring(RB, e, Z_, .0160, .0100, .012, 24, .001) + lathe('recess', [(0, .0058), (.0102, .0058)], 20, e)
     return p + link_bar(RB, [IN_C + A([-.012, .030, .012]), IN_C + A([.006, .046, .020])], .016, .007, h=.006, web=False, up=(0, 0, 1)) + hex_bolt(ZN, IN_C + A([-.002, .046, .020]), X_, .010, .006, .003, .014, 1.6), L
-def hose_clip(k): P = MO + MD * .083 if k == 0 else IN_C + X_ * .000; return worm_clamp(P, MD if k == 0 else X_, .0342 if k == 0 else .0300, .010), P
+def hose_clip(k): P = MO + MD * .083 if k == 0 else IN_C + X_ * .000; return worm_clamp(P, MD if k == 0 else X_, .0342 if k == 0 else .0300, .010, .0085 if k == 0 else .014, Z_, 1 if k == 0 else CLIP_SIDE), P
+CLIP_SIDE = -1      # the screw lies outboard, clear of the heat shield above the compressor
 def breather():
     e = A([-1.812, .262, .622]); P = [A([-1.738, .082, .6955]), A([-1.752, .130, .7000]), A([-1.782, .200, .694]), A([-1.804, .245, .682]), e]; p, L = hose(BK, P, .0105, .004, 16, 0, (.18, .80, .0065, .0022)); return p + ring(BK, L[-1] + Z_ * .004, -Z_, .0145, .0100, .014, 20, .001) + ring(GY, L[0], L[2] - L[0], .0140, .0100, .012, 20, .001), L
 def charge_out():
@@ -208,15 +214,15 @@ def charge_out():
     c = OUT_C - Z_ * .004; p += lathe(BK, [(.0195, -.020), (.0245, -.020), (.0262, -.017), (.0262, .008), (.0250, .012), (.0195, .012)], 36, c, Z_, angle=28) + tube('steel', [c + A([.0275, -.016, .002]), c + A([.0290, 0, .003]), c + A([.0275, .016, .002])], .0012, 8); return p, q
 def charge_in():
     """Pipe from the cooler up the left side and round the rear of the engine to the throttle flap."""
-    P = spline([(-1.930, -.330, .330), (-1.86, -.325, .350), (-1.78, -.310, .42), (-1.60, -.300, .50), (-1.36, -.290, .590), (-1.250, -.200, .668), (-1.216, -.06, .696), (-1.216, .08, .698), (-1.232, .160, .690), (-1.262, .190, .679), EV + X_ * .074], .012); L = pathlen(P); i, j = int(np.searchsorted(L, .11)), int(np.searchsorted(L, L[-1] - .10)); p = tube(BK, P[i:j], .0262, 24) + tube(RB, P[:i + 2], .0288, 22) + tube(RB, P[j - 2:], np.interp(np.arange(len(P) - j + 2), [0, len(P) - j + 1], [.0288, .0355]), 24)
+    P = spline([(-1.930, -.330, .330), (-1.86, -.325, .350), (-1.78, -.310, .42), (-1.60, -.300, .50), (-1.36, -.290, .590), (-1.256, -.200, .668), (-1.228, -.06, .696), (-1.227, .08, .698), (-1.230, .148, .692), (-1.246, .184, .681), EV + X_ * .084, EV + X_ * .066], .012); L = pathlen(P); i, j = int(np.searchsorted(L, .11)), int(np.searchsorted(L, L[-1] - .10)); p = tube(BK, P[i:j], .0262, 24) + tube(RB, P[:i + 2], .0288, 22) + tube(RB, P[j - 2:], np.interp(np.arange(len(P) - j + 2), [0, len(P) - j + 1], [.0288, .0355]), 24)
     for k in (1, i, j): p += worm_clamp(P[k], P[min(k + 1, len(P) - 1)] - P[k - 1], .0292)
     b, d = at(P, .56); return p + box(BK, b + A([0, .0, -.034]), (.030, .020, .020), .003) + box('galv', b + A([.0, .030, -.030]), (.020, .040, .003), .0008), P
-def charge_clip(): return worm_clamp(EV + X_ * .078, X_, .0360, .010)
+def charge_clip(): return worm_clamp(EV + X_ * .074, X_, .0360, .010, .018, Z_, CLIP_SIDE)
 def charge_sensor(P):
     q, d = at(P, .63); n = unit(Z_ - d * (Z_ @ d)); R = frame_to(n, d); return box(BK, q + n * .031, (.042, .024, .014), .003, R=R) + cyl(BK, q + n * .020, q + n * .030, .0085, 18, .001) + plug2(q + n * .036 + R[:, 0] * -.010, unit(d * -.2 + A([0, -.8, .5])), .020, .012, .024, up=n, wires=4) + allen_bolt(ZN, q + n * .038 + R[:, 0] * .015, -n, .0045, .004, .0025, 0), q + n * .031
 
 # ------------------------------------------------------------------ vacuum control: N75 for the vanes, N18 for the EGR valve, N239 for the flap
-V75, V18, V39 = A([-1.800, .150, .610]), A([-1.862, .404, .520]), A([-1.822, .404, .520])
+V75, V18, V39 = A([-1.817, .150, .610]), A([-1.862, .404, .520]), A([-1.822, .404, .520])
 def solenoid(o, d=Z_, k=1):
     R = frame_to(d, X_); T = lambda *q: o + R @ A(q); p = lathe(BK, [(0, -.024), (.0145, -.024), (.0155, -.022), (.0155, .012), (.0130, .016), (.0130, .022), (0, .022)], 30, o, d, angle=30) + sum((ring(BK, o + unit(d) * z, d, .0165, .0150, .0020, 26, .0004) for z in (-.018, -.010, -.002)), Part())
     p += tube(BK, [T(0, .012, -.012), T(0, .030, -.012)], .0030, 12) + tube(BK, [T(0, .012, .002), T(0, .030, .002)], .0030, 12) + box(BK, T(.0, -.018, -.006), (.016, .010, .030), .002, R=R); return p + plug2(T(0, -.004, .020), d, .018, .011, .020, up=R[:, 0])
@@ -225,10 +231,10 @@ def valve_bracket(): return box('galv', (-1.842, .428, .512), (.090, .003, .060)
 def vac(pts, r=.0031, m=RB): P = spline(pts, .012); return tube(m, P, r, 10), P
 def vacuum_hoses():
     n = unit(CAN + A([-.022, 0, .034]) - CAN); a75, b75 = ports(V75); a18, b18 = ports(V18); a39, b39 = ports(V39); f = FC - unit(FP - FC) * .024; g = EV + A([-.026, .005, .056]); H = {}
-    H['turbo'] = vac([b75, b75 + A([.010, .020, .004]), (-1.700, .262, .612), (-1.610, .290, .606), CAN + A([-.026, 0, .034]), CAN + A([-.012, 0, .034])]); H['egr'] = vac([b18, b18 + A([.004, .008, .010]), (-1.775, .362, .592), (-1.690, .302, .664), (-1.600, .277, .692), (-1.480, .268, .706), (-1.410, .258, .728), g + A([-.012, .006, .003]), g])
-    H['flap'] = vac([b39, b39 + A([.010, .004, .012]), (-1.700, .352, .580), (-1.560, .322, .604), (-1.440, .300, .612), f + (f - FC) * .5, f]); k = A([-1.262, .045, .628])
-    q = vac([k, k + A([.018, .010, .030]), (-1.222, .150, .742), (-1.270, .262, .728), (-1.400, .276, .712), (-1.480, .278, .7005), (-1.600, .287, .6865), (-1.690, .312, .658), (-1.775, .372, .585), a39 + A([.004, .008, .010]), a39])[0] + vac([a39 + A([.004, .008, .010]), a39 + A([-.018, .012, .012]), a18 + A([0, .008, .006]), a18])[0] + vac([(-1.700, .345, .620), (-1.745, .270, .620), a75 + A([.006, .020, .004]), a75])[0]
-    v = A([-1.700, .345, .620]); q += sum((box(BK, c, (.008, .024, .016), .002) for c in (A([-1.48, .273, .7035]), A([-1.60, .282, .6895]))), Part()); q += lathe(GY, [(0, -.012), (.0045, -.012), (.0075, -.008), (.0075, 0)], 18, v, (-.7, .3, -.3)) + lathe(BK, [(.0075, 0), (.0075, .008), (.0045, .012), (0, .012)], 18, v, (-.7, .3, -.3)); H['supply'] = (q, None); return H
+    H['turbo'] = vac([b75, b75 + A([.010, .020, .004]), (-1.720, .270, .580), (-1.640, .315, .555), CAN + A([-.026, 0, .034]), CAN + A([-.012, 0, .034])]); H['egr'] = vac([b18, b18 + A([.004, .008, .010]), (-1.800, .330, .545), (-1.755, .290, .600), (-1.690, .284, .628), (-1.600, .282, .629), (-1.480, .280, .630), (-1.420, .272, .668), (-1.398, .240, .728), g + A([-.012, .006, .003]), g])
+    H['flap'] = vac([b39, b39 + A([.010, .004, .012]), (-1.790, .330, .545), (-1.750, .270, .600), (-1.690, .264, .622), (-1.560, .264, .622), (-1.450, .272, .624), f + (f - FC) * .5, f]); k = A([-1.262, .045, .628])
+    q = vac([k, k + A([.018, .010, .030]), (-1.236, .110, .640), (-1.228, .200, .590), (-1.236, .290, .582), (-1.300, .318, .590), (-1.460, .302, .608), (-1.600, .298, .618), (-1.690, .300, .622), (-1.775, .366, .585), a39 + A([.004, .008, .010]), a39])[0] + vac([a39 + A([.004, .008, .010]), a39 + A([-.018, .012, .012]), a18 + A([0, .008, .006]), a18])[0] + vac([(-1.700, .318, .618), (-1.745, .270, .620), a75 + A([.006, .020, .004]), a75])[0]
+    v = A([-1.700, .318, .618]); q += sum((box(BK, c, (.008, .024, .016), .002) for c in (A([-1.52, .291, .618]), A([-1.64, .286, .6240]))), Part()); q += lathe(GY, [(0, -.012), (.0045, -.012), (.0075, -.008), (.0075, 0)], 18, v, (-.7, .3, -.3)) + lathe(BK, [(.0075, 0), (.0075, .008), (.0045, .012), (0, .012)], 18, v, (-.7, .3, -.3)); H['supply'] = (q, None); return H
 
 # ------------------------------------------------------------------ cylinder head: cast body, cover, valve gear
 def head():
@@ -239,7 +245,7 @@ def head():
         p += box(AL, (XI[k], HR - .006, ZI), (.046, .014, .046), .004) + box(AL, (XE[k], HR - .007, ZE), (.044, .012, .046), .004)
     for k in range(5): x = -1.785 + k * .110; p += loft(AL, [ell((x, Y0 - .114, .620), (0, 0, 1), .009, .010, 16), ell((x, Y0 - .116, .646), (0, 0, 1), .013, .012, 16)], angle=60) + box(AL, (x, Y0 - .1185, .585), (.008, .008, .050), .002)
     p += sweep(AL, [(x, Y0 - .1195, .570) for x in np.linspace(-1.80, -1.33, 12)], [(-.004, -.002), (.004, -.002), (.003, .004), (-.003, .004)], up=(0, 0, 1))
-    P = spline([(-1.300, Y0 - .140, .622), (-1.36, Y0 - .163, .616)] + [(x + .004, Y0 - .168, .609) for x in CYL[::-1]] + [(-1.775, Y0 - .158, .614)], .010); p += tube('wire_loom', P, .0062, 12) + sum((box(BK, (x + .010, Y0 - .167, .609), (.020, .016, .016), .003) for x in CYL), Part())
+    P = spline([(-1.300, Y0 - .140, .622), (-1.36, Y0 - .146, .618)] + [(x + .004, Y0 - .146, .617) for x in CYL[::-1]] + [(-1.775, Y0 - .144, .618)], .010); p += tube('wire_loom', P, .0062, 12) + sum((box(BK, (x + .006, Y0 - .152, .610), (.018, .018, .016), .003) for x in CYL), Part())
     return p + box(AL, (-1.316, Y0, .606), (.012, .20, .080), .004) + hex_bolt(ZN, (-1.310, .09, .585), (-1, 0, 0), .013, .007, .004, 0)
 FILL = A([-1.400, .055, .712])                                             # rim of the filler neck
 def cover_z(x, y):

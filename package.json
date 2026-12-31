@@ -10,7 +10,20 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "assets": "bash scripts/asset-generation/build-assets.sh"
+    "assets": "bash scripts/asset-generation/build-assets.sh",
+    "test:mechanical": "vitest run --config vitest.mechanical.config.ts && node scripts/mechanical-report.mjs",
+    "test:repairs": "vitest run tests/unit/repair.test.ts tests/unit/service.test.ts tests/unit/rig.test.ts",
+    "test:collisions": "vitest run --config vitest.mechanical.config.ts tests/mechanical/movement && node scripts/mechanical-report.mjs",
+    "test:visual": "node scripts/visual-sheets.mjs",
+    "audit:vehicle": "npm run test:repairs && npm run test:mechanical",
+    "audit:accept": "node scripts/known-defects.mjs",
+    "audit:table": "node scripts/audit-table.mjs",
+    "plan:routes": "vitest run --config vitest.plan.config.ts tests/mechanical/plan && node scripts/plan-routes.mjs",
+    "plan:seats": "vitest run --config vitest.plan.config.ts tests/mechanical/seat && node scripts/plan-seats.mjs",
+    "plan:handles": "PLAN_OUT=reports/seats vitest run --config vitest.plan.config.ts tests/mechanical/handles && node scripts/plan-seats.mjs",
+    "plan:approach": "PLAN_OUT=reports/approach vitest run --config vitest.plan.config.ts tests/mechanical/approach && PLAN_OUT=reports/approach node scripts/plan-approach.mjs",
+    "plan:fits": "PLAN_OUT=reports/fits vitest run --config vitest.plan.config.ts tests/mechanical/fits && PLAN_OUT=reports/fits node scripts/plan-fits.mjs",
+    "plan:graph": "vitest run --config vitest.plan.config.ts tests/mechanical/graph"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",

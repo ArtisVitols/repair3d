@@ -19,12 +19,12 @@ export interface TechnicalSpecification { label: string; value: string; verifica
 
 export type LayerId = 'exterior' | 'glass' | 'interior' | 'engine' | 'structure' | 'electrical' | 'regulator' | 'fasteners' | 'chassis' | 'brakes' | 'sunroof' | 'workshop'
 /** Extra model files that load when a procedure or simulation needs them. */
-export type ModuleId = 'workshop' | 'chassis' | 'brakes' | 'sunroof'
+export type ModuleId = 'workshop' | 'chassis' | 'brakes' | 'sunroof' | 'xenon'
 /** Wear states; the mesh of a state is the node `<id>@<state in lower case>`. */
 export type Condition = 'NEW' | 'NORMAL' | 'WORN' | 'DAMAGED' | 'FAILED'
 
 /** Where a removed component goes: a car-space pose on the parts bench. Rotation is Euler, order ZYX, radians. */
-export interface TrayPose { position: Vec3; rotation?: Vec3; /** `position` is the spot on the bench under the middle of the part. */ stand?: boolean }
+export interface TrayPose { position: Vec3; rotation?: Vec3; /** `position` is the spot on the bench under the middle of the part. */ stand?: boolean; /** For the lower shelf of a trolley: way from the place to the spot beside the trolley, from which the part is pushed in. */ shelf?: Vec3 }
 export interface RemovalWaypoint {
   /** Removal progress (0…1) at which this way-point is reached. */
   at: number
@@ -33,6 +33,41 @@ export interface RemovalWaypoint {
   /** Or: distance along the component's own extraction axis (exported with the mesh), metres. */
   axial?: number
   rotation?: Vec3
+  /** Turn about the node origin (a hinge or joint put there on purpose) instead of the middle of the part. */
+  pivot?: 'origin'
+}
+/** Mechanical principle of a removal. Every one has its own checks. */
+export type MovementKind = 'THREADED_REMOVAL' | 'CAPTIVE_FASTENER' | 'LINEAR_EXTRACTION' | 'GUIDED_SLIDE' | 'HINGE_ROTATION' | 'CLIP_RELEASE' | 'CONNECTOR_RELEASE' | 'MULTI_STAGE_EXTRACTION' | 'FLEXIBLE_EXTRACTION' | 'PRESS_FIT' | 'SUPPORTED_REMOVAL'
+/** Head of a fastener, as far as the sources or the model tell. */
+export type HeadShape = 'hex' | 'socket' | 'torx' | 'cross' | 'nut' | 'cap' | 'clip' | 'plug' | 'unknown'
+/** Everything known about one bolt, nut, clip or plug. Measured on the model unless a source is named; lengths in metres, car space. */
+export interface FastenerDefinition {
+  id: string
+  parentAssembly: string
+  attached: string[]
+  kind: 'bolt' | 'nut' | 'captive bolt' | 'quarter turn' | 'push rivet' | 'expanding clip' | 'spring clip' | 'pin' | 'plug' | 'cap'
+  head: Vec3
+  thread: Vec3
+  /** Out of the hole, towards the tool. The tool comes from this side and the fastener leaves this way. */
+  axis: Vec3
+  length: number
+  /** Travel per turn. `illustrative` unless a source gives the thread. */
+  pitch: number
+  pitchStatus: Verification
+  handedness: 'right' | 'left'
+  headShape: HeadShape
+  tool: string | null
+  /** The tool sits on the head from here… */
+  engage: Vec3
+  /** …for this far, while the thread turns out. */
+  engagement: number
+  /** Free length needed behind the head for the way out. */
+  clearance: number
+  turns: number
+  movement: MovementKind
+  removal: RemovalWaypoint[]
+  rest: { position: Vec3; quaternion: [number, number, number, number] }
+  verification: Verification
 }
 export interface RemovalTransform {
   via: RemovalWaypoint[]
@@ -42,8 +77,18 @@ export interface RemovalTransform {
   tray?: TrayPose
   /** While installed, move with this component (a plug in a loosened panel). */
   follows?: string
+  /** Once pulled off, it hangs on this part by its lead and travels with it. */
+  joins?: string
   /** While installed, swing about this car-space point so that the free end follows `follows` (a Bowden cable). */
   swingAbout?: Vec3
+  /** Loosened, but stays in its thread or slot: never travels to the bench. */
+  captive?: boolean
+  /** How the part comes off. Derived from the other fields when left out, see `engine/mechanics/movement.ts`. */
+  movement?: MovementKind
+  /** Hose that is pulled out along its own line before it goes to the bench. The pull lasts until the last way-point. */
+  /** With `follows`: a plug that goes back to the car leaves the lead sideways (car z) first and changes height afterwards. */
+  sideFirst?: boolean
+  draw?: import('../engine/assembly/draw').DrawSpec
   /** Flexible hose: the first third of `removed` lets its far end hang free, shifted by this much. */
   free?: Vec3
 }
@@ -141,7 +186,7 @@ export interface RepairStep {
 }
 
 export type SystemId = 'engine' | 'filters' | 'wheels' | 'suspension' | 'front_brakes' | 'rear_brakes' | 'hydraulics' | 'parking_brake' | 'steering' | 'doors' | 'lights' | 'sunroof' | 'drainage'
-export type BayId = 'door' | 'frame' | 'front_l' | 'front_r' | 'fog' | 'side' | 'rear' | 'plate' | 'high' | 'engine' | 'turbo' | 'brake_fl' | 'brake_fr' | 'brake_rl' | 'brake_rr' | 'roof' | 'under' | 'axle_front' | 'axle_rear' | 'susp_rl' | 'susp_rr' | 'wheels_all'
+export type BayId = 'door' | 'frame' | 'front_l' | 'front_r' | 'lamp_l' | 'lamp_r' | 'fog' | 'side' | 'rear' | 'plate' | 'high' | 'engine' | 'turbo' | 'brake_fl' | 'brake_fr' | 'brake_rl' | 'brake_rr' | 'roof' | 'under' | 'axle_front' | 'axle_rear' | 'susp_rl' | 'susp_rr' | 'wheels_all'
 export interface RepairProcedure {
   id: string
   title: string
@@ -170,6 +215,8 @@ export interface RepairProcedure {
   system?: SystemId
   assembly?: string
   modules?: ModuleId[]
+  /** Headlight builds this job applies to; every car when missing. */
+  headlight?: ('halogen' | 'xenon' | 'bixenon')[]
   conditions?: Record<string, Condition>
   /** Same job on another corner of the car; shown as a switch instead of separate entries. */
   variantOf?: string

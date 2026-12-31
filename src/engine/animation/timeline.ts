@@ -42,7 +42,7 @@ function move(state: AssemblyState, a: AnimationAction, raw: number, live: boole
     let p = local, gap = 1
     if (a.tool) {
       if (installing) { p = clamp01(local / (1 - LEAD)); if (local > 1 - LEAD) gap = (local - 1 + LEAD) / LEAD; else gap = clamp01((from + (goal - from) * p - THREAD_END) / 0.2) }
-      else { p = clamp01((local - LEAD) / (1 - LEAD)); gap = local < LEAD ? 1 - local / LEAD : clamp01(((from + (goal - from) * p) - (threaded ? THREAD_END : 0.18)) / 0.2) }
+      else { p = clamp01((local - LEAD) / (1 - LEAD)); gap = local < LEAD ? 1 - local / LEAD : clamp01(((from + (goal - from) * p) - (threaded ? THREAD_END : 0.05)) / 0.2) }
     }
     const v = from + (goal - from) * (threaded ? p : ease(p))
     if (local >= 1) state.removed[id] = goal

@@ -5,13 +5,13 @@ import { getMaterial } from '../../engine/materials/library'
 import { channels, frame, invalidate, rig } from '../../engine/runtime'
 import { panAt } from '../../vehicles/audi/a4-b6/kinematics/drives'
 import { toolModels } from '../../engine/loader'
-import { THREAD_END } from '../../engine/animation/timeline'
+import { toolModel, toolPose } from '../../engine/mechanics/tool'
 import { useApp } from '../../stores/app'
 import { useRepair } from '../../stores/repair'
-import { REMOVAL, TOOL_ANCHORS, TOOLS } from '../../vehicles/audi/a4-b6'
 import { procedureById } from '../../engine/runtime'
 import { BAYS } from '../../vehicles/audi/a4-b6/assemblies/workbay'
 
+const at = new Vector3(), q = new Quaternion()
 function Box({ p, s, m }: { p: [number, number, number]; s: [number, number, number]; m: string }) { return <mesh position={p} material={getMaterial(m)}><boxGeometry args={s} /></mesh> }
 
 /** Trolleys, fastener holders and padded stands that receive removed parts. */
@@ -47,7 +47,6 @@ export function Workbay() {
   )
 }
 
-const Y = new Vector3(0, 1, 0), q = new Quaternion(), roll = new Quaternion(), off = new Vector3()
 /** The active tool: approaches along the fastener axis, turns with it, then withdraws. */
 export function ToolView() {
   const ref = useRef<Group>(null)
@@ -55,26 +54,13 @@ export function ToolView() {
     const g = ref.current
     if (!g) return
     if (g.children.length !== toolModels.size) for (const o of toolModels.values()) if (o.parent !== g) { g.add(o); o.visible = false }      // more tools arrive with the workshop module
-    const t = frame.state?.tool ?? null, mesh = t ? TOOLS[t.tool]?.mesh : undefined
     for (const c of g.children) c.visible = false
-    const obj = mesh ? toolModels.get(mesh) : undefined
-    if (!t || !obj || !useApp.getState().layers.tools || frame.blend < 1) return
-    const f = rig.toolFrame(t.target, TOOL_ANCHORS[t.target.replace('__new', '')])
-    if (!f) return
+    if (!useApp.getState().layers.tools || frame.blend < 1) return
+    const mesh = toolPose(frame.state, rig, performance.now() / 160, at, q), obj = mesh ? toolModel(toolModels, mesh) : undefined
+    if (!obj) return
+    if (obj.parent !== g) g.add(obj)
     obj.visible = true
-    const threaded = t.action === 'UNSCREW' || t.action === 'SCREW_IN'
-    const removed = frame.state?.removed[t.target] ?? 0
-    const turns = REMOVAL[t.target]?.turns ?? 0
-    const angle = turns * 2 * Math.PI * Math.min(1, removed / THREAD_END)
-    const ratchet = /ratchet|ring_19|deep_10|hex_7|carrier_21|t40027|socket_13|wheel_17|filter_socket/.test(t.tool)
-    // a ratchet handle swings to and fro while the bit keeps turning
-    const swing = ratchet ? Math.asin(Math.sin(angle * 0.9)) * 0.45 : angle
-    q.setFromUnitVectors(Y, f.axis)
-    roll.setFromAxisAngle(Y, threaded ? swing + (ratchet ? 1.1 : 0) : 0)
-    const pry = threaded || t.tool === 'support' ? 0 : Math.sin((1 - t.gap) * Math.PI * 0.5) * 0.16 * Math.sin(performance.now() / 160) * (t.gap === 0 ? 1 : 0)
-    obj.quaternion.copy(q).multiply(roll)
-    if (pry) obj.quaternion.multiply(roll.setFromAxisAngle(off.set(1, 0, 0), pry))
-    obj.position.copy(f.point).addScaledVector(f.axis, t.gap * t.gap * 0.2 + 0.0005)
+    obj.position.copy(at); obj.quaternion.copy(q)
     obj.updateMatrixWorld(true)
     obj.traverse((o) => { o.updateMatrix() })
     obj.updateMatrixWorld(true)

@@ -40,6 +40,8 @@ def door_skin(front):
     hx, hz = (.075, .831) if front else (.957, .866); bx0, bx1 = (-.806, .166) if front else (.207, .884); zs_ = lambda x: .4735 + (x + .80) * .0240
     under = rounded([(bx0 + .006, zs_(bx0) - .014), (bx1 - .006, zs_(bx1) - .014), (bx1 - .006, zs_(bx1) + .014), (bx0 + .006, zs_(bx0) + .014)], .003, .02); dish = offset2(handle_outline() + A([hx, hz]), .0006)      # no skin behind strip and handle
     p = panel(PAINT, on_side(up), ch, [on_side(under), on_side(dish)], h=.028, depth=.014, hole_depth=.002) + panel(BLK, on_side(lo), ch, h=.03, depth=.014)
+    # along the window ledge the skin has a thin seam only: the window frame and its regulator pass behind it
+    hem = lambda P: .0040 + .0100 * (1 - B.smooth(.835, .870, P[:, 2])); p = p.map(lambda P: np.c_[P[:, 0], np.maximum(P[:, 1], halfwidth(P[:, 0], P[:, 2]) - hem(P)), P[:, 2]], lambda N: N)
     # rubbing strip
     x0, x1 = (-.806, .166) if front else (.207, .884)
     zc = lambda x: .4735 + (x + .80) * .0240
@@ -98,7 +100,7 @@ def door_frame(front, depth=.03):
 
 def mirror(side_glass=True):
     """Door mirror: sail foot at the front window corner, arm, painted housing."""
-    c = A([-.632, .857, 1.013]); p = Part(); n = 40; T = np.concatenate([[0, .02, .05], np.linspace(.10, 1, 14)]); W, Hh = .1035, .0685; th = np.linspace(0, 2 * math.pi, n + 1)
+    c = A([-.632, .900, 1.013]); p = Part(); n = 40; T = np.concatenate([[0, .02, .05], np.linspace(.10, 1, 14)]); W, Hh = .0900, .0685; th = np.linspace(0, 2 * math.pi, n + 1)
     def ring_(t, k=1.):                                   # t: 0 nose .. 1 rear opening; flat-topped, tapering outboard, swept back
         s = math.sin(min(1, .06 + t * .97) * math.pi / 2) ** .50; r = []
         for a in th:
@@ -109,10 +111,10 @@ def mirror(side_glass=True):
     p += loft(PAINT, [r[up] for r in R_], closed_v=False, caps=False, angle=70) + loft(BLK, [r[dn] - A([0, 0, .0006]) for r in R_], closed_v=False, caps=False, angle=70) + raw(PAINT, np.concatenate([R_[0][:-1], [R_[0][:-1].mean(0)]]), np.tile([-1., 0, 0], (n + 1, 1)), [(i, (i + 1) % n, n) for i in range(n)])
     last = R_[-1][:-1]; ctr = last.mean(0); sh = lambda k, d: ctr + (last - ctr) * k - A([d, 0, 0])
     p += loft(BLK, [last, sh(.985, -.0025), sh(.955, -.0015), sh(.935, .010), sh(.02, .012)], caps=False, angle=30); g = sh(.925, .0065); p += raw('mirror_glass', np.concatenate([g, [ctr - A([.0065, 0, 0])]]), np.tile([1., 0, 0], (n + 1, 1)), [(i, (i + 1) % n, n) for i in range(n)])
-    foot = [(-.822, .905), (-.700, .912), (-.700, 1.000), (-.745, .985)]
+    foot = [(-.822, .905), (-.712, .912), (-.712, .994), (-.745, .985)]      # ends in front of the window glass
     q = rounded(foot, [.004, .004, .01, .02], .01); p += band(TRIM, q, offset2(q, .02), .012) + glass_patch(TRIM, offset2(q, .019), .012, h=.02)
-    P = spline([(-.748, .758, .946), (-.722, .782, .953), (-.690, .806, .962), (-.655, .822, .970)], .006); m = len(P); t = np.linspace(0, 1, m)      # hinge arm
-    return p + sweep(BLK, P, [(.017 * math.sin(a) * (1 if math.sin(a) > 0 else .8), .032 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)], up=(0, 0, 1), scale=1 - .22 * t, angle=60) + cyl(BLK, (-.690, .806, .943), (-.690, .806, .984), .0185, 24, .003)
+    P = spline([(-.760, .776, .946), (-.742, .798, .953), (-.700, .824, .962), (-.660, .850, .970)], .006); m = len(P); t = np.linspace(0, 1, m)      # hinge arm
+    return p + sweep(BLK, P, [(.017 * math.sin(a) * (1 if math.sin(a) > 0 else .8), .032 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)], up=(0, 0, 1), scale=1 - .22 * t, angle=60) + cyl(BLK, (-.700, .824, .943), (-.700, .824, .984), .0185, 24, .003)
 
 # ------------------------------------------------------------------ body shell
 def side_body(R3):
@@ -132,13 +134,20 @@ def side_body(R3):
     p += glass_patch(TRIM, rounded([(1.1300, 1.0010), (1.1560, 1.0012), (.9560, 1.3440), (.9290, 1.3458)], .002, .03), .0082)      # black cover between door and quarter window
     return p
 
+def shallow_edge(p, line, d):
+    """Folds the edge of a side panel flat along `line` (x, z): nothing there lies deeper than `d` below the skin."""
+    o = np.argsort(line[:, 1]); lx, lz = line[o, 0], line[o, 1]
+    def f(P):
+        P = P.copy(); near = (np.abs(P[:, 0] - np.interp(P[:, 2], lz, lx)) < .012) & (P[:, 2] > lz[0]) & (P[:, 2] < lz[-1] - .012); y = halfwidth(P[:, 0], P[:, 2]) - d; k = near & (P[:, 1] < y) & (P[:, 1] > y - .03); P[k, 1] = y[k]; return P
+    return p.map(f)
 def fender(F3):
     a = arc(FX_, math.asin((CLAD_F - WZ) / ARCH_R), math.pi - A_F); fs = front_shut[front_shut[:, 1] > CLAD_F + .003]
     sill = resample([(float(fs[-1, 0]), CLAD_F), (FX_ + ARCH_R, CLAD_F)], H); tp = np.concatenate([F3['hood_side'][-1:], on_side(spline([(-.915, .911), (-.88, .904), (-.831, .894)], H))])
     lp = J(rev(F3['hood_side']), F3['lamp_top2'][1:], F3['lamp_out'], F3['bump_side'], on_side(rev(a)), on_side(rev(sill)), on_side(rev(fs)), rev(tp))
     ind = lamps.side_loop()
     p = panel(PAINT, lp, 'roll', [on_side(ind)], h=.022, depth=.014, hole_depth=.004)
-    return p + lamps.side_cavity()
+    # the door edge dives behind the fender when the door opens: the folded edge there is only a hem, not a deep flange
+    return shallow_edge(p, fs, .0035) + lamps.side_cavity()
 
 def hood(F3):
     """Bonnet with the strip between lamp and grille: on this car the grille opens with it."""
@@ -183,6 +192,11 @@ def plate(c, s):
     p = extrude(BLK, offset2(o, -.006), .014, bevel=.0025, o=f(0, 0, -.006), R=R) + extrude('plate', o, .0022, bevel=.0006, o=f(0, 0, .0072), R=R) + extrude('plastic_blue', rounded([(-.255, -.050), (-.215, -.050), (-.215, .050), (-.255, .050)], .004, .006), .0006, o=f(0, 0, .0093), R=R)
     rim = [f(x, y, .0096) for x, y in offset2(o, .0035)]; return p + tube('trim_black', rim, .0011, 6, closed=True) + text_part('trim_black', 'A4  8E5', .098, f(.020, -.002, .0095), R, .0008)
 
+def under_lamps(p, d=.0040):
+    """Lowers the upper edge of the bumper below the headlights a little, so that a headlight can slide out over it."""
+    def f(P):
+        P = P.copy(); k = smooth(.560, .584, P[:, 2]) * smooth(.375, .392, np.abs(P[:, 1])) * (P[:, 0] < -1.84); P[:, 2] -= d * k; return P
+    return p.map(f)
 def bumper_front(F3):
     zs = .404; s = F3['bump_side']; k = int(np.argmin(np.abs(s[:, 2] - zs))); 
     cut = on_front(spline([(0, .3975), (.30, .3925), (.50, .3925), (.65, .3965), (.74, .4005)], H)); side_pt = s[k:k + 1]
@@ -259,8 +273,10 @@ def tailgate(R3):
     p = full_panel(PAINT, upper, 'hatch', h=.024, depth=.016, gap=.0010) + full_panel(PAINT, lower, 'hatch', h=.024, depth=.016, gap=.0016)
     # licence recess
     f = np.concatenate([lo, rev(lo)[1:-1] * [-1, 1]]); a = on_rear(f); i1 = offset2(f, .012); b = on_rear(i1) - A([.026, 0, 0]); p += loft(PAINT, [a, on_rear(offset2(f, .002)) - A([.006, 0, 0]), b], caps=False, angle=50); q, t = triangulate(i1, h=.05); p += raw(PAINT, on_rear(q) - A([.026, 0, 0]), np.tile([1., 0, 0], (len(q), 1)), t)
-    c = lamps.plate_centre(); p += plate(c - A([.018, 0, .005]), 1) + box(BLK, c + A([-.016, 0, .0705]), (.026, .34, .009), .002)
-    sp = J(topc, rev(gs[:k2 + 1])[::-1][1:], rev(cut2)[1:]); p += full_panel(PAINT, sp, 'hatch', h=.024, depth=.012)
+    c = lamps.plate_centre(); p += plate(c - A([.018, 0, .015]), 1) + box(BLK, c + A([-.016, 0, .0705]), (.026, .34, .009), .002)
+    for y in (-.105, .105): p = p.punch(*lamps.plate_opening(y))      # the number plate lights sit in openings of the handle trim
+    bl = on_rear(rounded([(0, 1.3372), (.1683, 1.3372), (.1723, 1.3518), (0, 1.3518)], [0, .004, .004, 0], .008, closed=False))      # opening of the upper brake light, half of it
+    sp = J(topc, rev(gs[:k2 + 1])[::-1][1:], rev(cut2)[1:], bl); p += full_panel(PAINT, sp, 'hatch', h=.024, depth=.012)
     n = normal(on_rear(A([(0, .933)])))[0]; p += rings_badge(lambda y, z: on_rear(A([(y, z)]))[0, 0] + .0015, .933, .0428, .0232, .0030, 1, math.atan2(n[2], n[0]))
     def badge(txt, y, z, size): o = on_rear(A([(y, z)]))[0]; w = normal(o[None])[0]; a = np.cross([0, 0, 1.], w); a /= np.linalg.norm(a); return text_part('satin', txt, size, o + w * .0008, np.stack([a, np.cross(w, a), w], 1), .0011)
     return p + badge('A4', -.405, .665, .044) + badge('1.9 TDI', .425, .655, .033)
@@ -306,14 +322,18 @@ def bumper_rear(R3):
     return p
 
 def sill():
-    a1 = arc(FX_, math.asin((CLAD_F - WZ) / ARCH_R), -.40); a2 = arc(RX_, math.pi + .40, math.pi - math.asin((CLAD_R - WZ) / ARCH_R)); t = rounded([(RX_ - ARCH_R * .996, CLAD_R), (.868, CLAD_R), (.803, .2605), (.180, .2555), (-.853, .2445), (-.863, CLAD_F), (FX_ + ARCH_R, CLAD_F)], [0, 0, .06, 0, .03, 0, 0], H, closed=False); b = resample([a1[-1], a2[0]], H)
+    a1 = arc(FX_, math.asin((CLAD_F - WZ) / ARCH_R), -.40); a2 = arc(RX_, math.pi + .40, math.pi - math.asin((CLAD_R - WZ) / ARCH_R)); t = rounded([(RX_ - ARCH_R * .996, CLAD_R), (.868, CLAD_R), (.803, .2535), (.180, .2485), (-.853, .2375), (-.863, CLAD_F), (FX_ + ARCH_R, CLAD_F)], [0, 0, .06, 0, .03, 0, 0], H, closed=False); b = resample([a1[-1], a2[0]], H)
     return panel(BLK, on_side(J(a1, b[1:-1], a2, t[1:-1])), 'side', h=.03, depth=.03)
 
-def arch_liner(cx):
+def arch_liner(cx, front):
     t = np.linspace(-.35, math.pi + .35, 48); r = ARCH_R + .004; Y0 = .50; V, N, I = [], [], []
     edge = np.stack([cx + r * np.cos(t), WZ + r * np.sin(t)], 1); w = halfwidth(edge[:, 0], edge[:, 1]) - .012; n = len(t)
     for y in (w, np.full(n, Y0)): V.append(np.stack([edge[:, 0], y, edge[:, 1]], 1)); N.append(np.stack([-np.cos(t), 0 * t, -np.sin(t)], 1))
-    p = raw('liner', np.concatenate(V), np.concatenate(N), [(i, i + 1, n + i + 1) for i in range(n - 1)] + [(i, n + i + 1, n + i) for i in range(n - 1)]); c = np.concatenate([V[1], [[cx, Y0, WZ]]]); return p + raw('liner', c, np.tile([0, 1., 0], (n + 1, 1)), [(i, i + 1, n) for i in range(n - 1)])
+    p = raw('liner', np.concatenate(V), np.concatenate(N), [(i, i + 1, n + i + 1) for i in range(n - 1)] + [(i, n + i + 1, n + i) for i in range(n - 1)]); k = np.arange(n) / (n - 1)
+    # the inner wall is open where suspension, drive shaft and steering pass; at full lock the edge of the tyre dips in there as well
+    if front: hole = np.stack([cx + .305 * np.cos(t), WZ + .305 * np.sin(t)], 1)
+    else: hole = np.stack([cx + np.clip(.325 * np.cos(t), -.305, .24), WZ + np.clip(.325 * np.sin(t), -.12, .27)], 1)
+    c = np.concatenate([V[1], np.c_[hole[:, 0], np.full(n, Y0), hole[:, 1]]]); return p + raw('liner', c, np.tile([0, 1., 0], (2 * n, 1)), [(i, i + 1, n + i + 1) for i in range(n - 1)] + [(i, n + i + 1, n + i) for i in range(n - 1)])
 
 def arch_lip(cx, a0, a1):
     t = np.linspace(a0, a1, 60); e = np.stack([cx + (ARCH_R + .002) * np.cos(t), WZ + (ARCH_R + .002) * np.sin(t)], 1); w = halfwidth(e[:, 0], e[:, 1]); return tube(PAINT, np.stack([e[:, 0], w - .004, e[:, 1]], 1), .0035, 8)
@@ -332,7 +352,7 @@ def wheel():
     outer = circle2((0, 0), .1985, 180); holes = []; n = 7
     for k in range(n):
         a = 2 * math.pi * k / n + math.pi / 2; t = np.linspace(0, 2 * math.pi, 56, endpoint=False); u, v = .0365 * np.sign(np.cos(t)) * np.abs(np.cos(t)) ** .92, .0415 * np.sin(t) * (1 + .13 * np.cos(t)); holes.append(np.stack([(.1445 + u) * math.cos(a) - v * math.sin(a), (.1445 + u) * math.sin(a) + v * math.cos(a)], 1))
-    for k in range(5): a = 2 * math.pi * k / 5 + math.pi / 2; holes.append(circle2((.056 * math.cos(a), .056 * math.sin(a)), .0105, 16))
+    for k in range(5): a = 2 * math.pi * k / 5 + math.pi / 2; holes.append(circle2((.056 * math.cos(a), .056 * math.sin(a)), .0150, 20))
     V, T = triangulate(outer, holes, .009); e = 1e-3; h = dish(V); d = np.hypot(V[:, 0], V[:, 1]); g = (dish(np.stack([d + e, 0 * d], 1)) - dish(np.stack([d - e, 0 * d], 1))) / (2 * e); P = np.stack([V[:, 0], h, V[:, 1]], 1); N = np.stack([-g * V[:, 0] / (d + 1e-9), np.ones(len(V)), -g * V[:, 1] / (d + 1e-9)], 1); r += raw(al, P, N, T)
     for l in holes:
         l = A(l); n_ = len(l); m = (offset2(l, .01) - l); m /= np.linalg.norm(m, axis=1, keepdims=True); hh = dish(l); T3 = np.stack([m[:, 0], 0 * hh, m[:, 1]], 1); up = np.tile([0, 1., 0], (n_, 1)); r1 = np.stack([l[:, 0], hh, l[:, 1]], 1); k_ = .0062 if n_ == 56 else .0022; r2 = r1 + T3 * k_ - up * k_ * .95; r3 = r2 + T3 * .0015 - up * (.030 if n_ == 56 else .014)
@@ -355,13 +375,14 @@ def brake():
 def build(sc):
     F3, R3 = front3d(), rear3d(); [feat(k) for k in ('roll', 'top')]; add = sc.add
     J_ = pmap(dict(side=lambda: side_body(R3), roof=roof, fender=lambda: fender(F3) + arch_lip(FX_, 0, math.pi), hood=lambda: hood(F3), bf=lambda: bumper_front(F3), br=lambda: bumper_rear(R3), gate=lambda: tailgate(R3), gglass=lambda: tailgate_glass(R3) , 
-        fs=lambda: door_skin(True), rs=lambda: door_skin(False), sill=sill, wheel=wheel, ws=windscreen, cowl=cowl, grille=grille, liner=lambda: arch_liner(FX_) + arch_liner(RX_), rail=roof_rail, hf=lambda: handle(.075, .831, True), hr=lambda: handle(.957, .866), ff=lambda: door_frame(True), fr=lambda: door_frame(False),
+        fs=lambda: door_skin(True), rs=lambda: door_skin(False), sill=sill, wheel=wheel, ws=windscreen, cowl=cowl, grille=grille, liner=lambda: arch_liner(FX_, True) + arch_liner(RX_, False), rail=roof_rail, hf=lambda: handle(.075, .831, True), hr=lambda: handle(.957, .866), ff=lambda: door_frame(True), fr=lambda: door_frame(False),
         gf=lambda: glass_patch('glass', offset2(dlo_glass(True), -.004), 0, thick=.004), gr=lambda: glass_patch('glass_privacy', offset2(dlo_glass(False), -.004), 0, thick=.004), mi=mirror, brake=brake))
     j = type('J', (), J_); lr = lambda n, p, parent='body', **k: (add(n + '_r', p, parent, **k), add(n + '_l', p.mirror(), parent, **k))
+    j.bf = under_lamps(j.bf)
     add('body'); lr('body_side', j.side); add('roof', j.roof[0], 'body'); add('roof_insert', j.roof[1], 'body'); lr('fender', j.fender); add('sill_trim', both(j.sill), 'body'); add('wheel_liners', both(j.liner), 'body'); add('roof_rails', both(j.rail), 'body')
     add('windshield', j.ws, 'body'); add('cowl', j.cowl, 'body'); add('bumper_front', j.bf, 'body'); add('bumper_rear', j.br, 'body')
     hp = (-1.10, 0, .938); add('hood', None, 'body', hp); add('hood_panel', j.hood, 'hood', hp); add('grille', j.grille, 'hood', (-2.15, 0, .645))
-    gp = (1.655, 0, 1.352); add('tailgate', None, 'body', gp); add('tailgate_panel', j.gate + lamps.plate_recess() + lamps.brake_socket(), 'tailgate', gp); lamps.build(sc, F3, R3); add('tailgate_glass', j.gglass, 'tailgate', gp); add('rear_wiper', rear_wiper(), 'tailgate', gp)
+    gp = (1.655, 0, 1.352); add('tailgate', None, 'body', gp); add('tailgate_panel', j.gate, 'tailgate', gp); lamps.build(sc, F3, R3); add('tailgate_glass', j.gglass, 'tailgate', gp); add('rear_wiper', rear_wiper(), 'tailgate', gp)
     HF, HR = (-.846, .792, .60), (.215, .800, .62)
     for s in 'lr':
         f = (lambda p: p.mirror()) if s == 'l' else (lambda p: p)

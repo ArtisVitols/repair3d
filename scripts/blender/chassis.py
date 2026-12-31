@@ -10,7 +10,7 @@ S_, AL, DK, ZN, RB, BK = 'steel_dark', 'alu_cast', 'steel_dark', 'steel_zinc', '
 UJF, UJR = A([FX - .030, .640, .612]), A([FX + .034, .636, .606])        # upper ball joints in the top of the upright
 LJF, LJR = A([FX - .052, .672, .196]), A([FX + .040, .668, .190])        # lower ball joints
 KING = (A([FX + .000, .712, .190]), A([FX + .012, .640, .610]))          # virtual steering axis: lower, upper point
-TIE_O, TIE_I = A([FX + .118, .664, .500]), A([FX + .205, .300, .520])    # track rod end and inner joint
+TIE_O, TIE_I = A([FX + .118, .644, .500]), A([FX + .205, .300, .520])    # track rod end and inner joint
 RACK_Z, RACK_X = .520, FX + .205
 
 def upright_front():
@@ -27,31 +27,34 @@ def upright_front():
     for dz in (-.066, .066): e = A([FX + .098, .688, WZ + dz]); p += link_bar(AL, [c + A([.040, -.002, dz * .55]), e], .040, .024, h=.01, up=(0, 1, 0), web=False, scale=([0, 1], [1.2, .9])) + ring(AL, e + A([0, -.012, 0]), (0, 1, 0), .0165, .0066, .024, 26, .0015)
     p += cyl(AL, c + A([-.052, -.024, .030]), c + A([-.036, .014, .022]), .0125, 20, .0015)
     return p
-def hub(cx, y0):
+def hub(cx, y0, race=False):
     """Wheel hub flange with five threaded holes and centring spigot; rotates with the wheel."""
-    c = A([cx, y0, WZ]); p = lathe('steel', [(0, .036), (.0245, .036), (.0285, .032), (.0285, .010), (.066, .010), (.0695, .007), (.0695, -.002), (.060, -.005), (.040, -.005), (.036, -.014), (.034, -.052), (.022, -.054), (0, -.054)], 56, c, (0, 1, 0), angle=30)
+    c = A([cx, y0, WZ]); p = lathe('steel', [(0, .036), (.0245, .036), (.0285, .032), (.0285, .010), (.066, .010), (.0695, .007), (.0695, -.002), (.060, -.005), (.040, -.005), (.036, -.014), (.034, -.052), (.022, -.054)] + ([(.022, -.098), (.038, -.102), (.041, -.112), (.040, -.130), (.036, -.132), (.034, -.112), (0, -.110)] if race else [(0, -.054)]), 56, c, (0, 1, 0), angle=30)
     for k in range(5): a = math.radians(90 + 72 * k); o = c + A([.056 * math.cos(a), .0101, .056 * math.sin(a)]); p += lathe('recess', [(0, 0), (.0068, 0)], 20, o, (0, 1, 0)) + ring('steel', o - A([0, .0004, 0]), (0, 1, 0), .0082, .0068, .0008, 20, .0002)
     a = math.radians(90 + 36); p += lathe('recess', [(0, 0), (.0034, 0)], 14, c + A([.050 * math.cos(a), .0102, .050 * math.sin(a)]), (0, 1, 0))
     return p + lathe(ZN, [(0, .042), (.010, .042), (.0125, .039), (.0125, .036), (0, .036)], 12, c, (0, 1, 0), angle=25)
 def dust_shield(cx, front):
     c = A([cx, .706 if front else .702, WZ]); a = np.linspace(math.radians(52 if front else 40), math.radians(308 if front else 320), 60); ro = .150 if front else .128
-    P = []; prof = [(.058, .004), (.074, .004), (.078, -.002), (ro - .014, -.004), (ro - .006, .004), (ro, .006), (ro + .001, .003)]
-    for t in a: tt = t if front else t; P.append([(c[0] + r * math.cos(tt), c[1] + h - .012, c[2] + r * math.sin(tt)) for r, h in prof])
+    P = []
+    for t in a:
+        tt = t; notch = .056 * math.exp(-((math.degrees(t) - 260) / 32) ** 6) if front else 0      # cut-out for the ball joints of the lower arms
+        prof = [(.058, .004), (.074, .004), (.078, -.002), (ro - notch - .014, -.004), (ro - notch - .006, .004), (ro - notch, .006), (ro - notch + .001, .003)]
+        P.append([(c[0] + r * math.cos(tt), c[1] + h - .012, c[2] + r * math.sin(tt)) for r, h in prof])
     p = loft('galv', P, closed_v=False, caps=False, angle=30)
     for k in (100, 180, 260): t = math.radians(k); p += hex_bolt(ZN, c + A([.066 * math.cos(t), -.006, .066 * math.sin(t)]), (0, -1, 0), .010, .005, .003, .004)
     return p
 def arm(pts, w, t, j, jd, bo, bd, bw=.040, br=.021, mat=AL, up=(0, 0, 1), scale=None):
     p = link_bar(mat, pts, w, t, up=up, scale=scale) + ball_joint(j, jd) + bush(bo, bd, br, bw); return p + cyl(mat, A(bo) - unit(bd) * bw * .46, A(bo) + unit(bd) * bw * .46, br + .003, 28, .003) + cyl(mat, A(j) - unit(jd) * .016, A(j) + unit(jd) * .006, .0205, 26, .003)
-UFI, URI = A([FX - .088, .452, .634]), A([FX + .150, .446, .628])        # inner pivots on the strut bracket
+UFI, URI = A([FX - .094, .452, .634]), A([FX + .150, .446, .628])        # inner pivots on the strut bracket
 LFI, LRI = A([FX - .008, .300, .205]), A([FX + .330, .335, .212])        # inner pivots on the subframe
 def arms():
     d = {}
     d['arm_upper_front'] = (arm([UFI, UFI * .55 + UJF * .45 + A([-.012, 0, .012]), UJF + A([0, 0, .016])], .030, .020, UJF + A([0, 0, .016]), (0, 0, -1), UFI, (1, 0, .05)), UFI, UJF)
     d['arm_upper_rear'] = (arm([URI, URI * .6 + UJR * .4 + A([-.030, .02, .010]), UJR + A([.004, 0, .016])], .030, .020, UJR + A([0, 0, .016]), (0, 0, -1), URI, (1, 0, -.05)), URI, UJR)
     d['arm_lower_front'] = (arm([LFI, LFI * .5 + LJF * .5 + A([0, 0, -.008]), LJF + A([0, 0, -.018])], .052, .026, LJF + A([0, 0, -.018]), (0, 0, 1), LFI, (1, 0, 0), .050, .026, scale=([0, .15, .5, 1], [.72, 1, 1.05, .62])), LFI, LJF)
-    d['arm_lower_rear'] = (arm([LRI, LRI + A([-.10, .11, -.006]), LJR + A([.085, -.045, -.022]), LJR + A([0, 0, -.018])], .044, .026, LJR + A([0, 0, -.018]), (0, 0, 1), LRI, (0, 0, 1), .052, .036, scale=([0, .15, .6, 1], [.85, 1, .95, .65])), LRI, LJR)
+    d['arm_lower_rear'] = (arm([LRI, LRI + A([-.140, .090, -.006]), LJR + A([.060, -.112, -.020]), LJR + A([0, 0, -.018])], .044, .026, LJR + A([0, 0, -.018]), (0, 0, 1), LRI, (0, 0, 1), .052, .036, scale=([0, .15, .6, 1], [.85, 1, .95, .65])), LRI, LJR)
     return d
-SPR_B, SPR_T = A([FX + .004, .518, .222]), A([FX + .012, .470, .790])     # strut foot on the lower arm, top mount
+SPR_B, SPR_T = A([FX - .012, .518, .222]), A([FX - .004, .470, .790])     # strut foot on the lower arm, top mount
 def strut():
     ax = unit(SPR_T - SPR_B); q = lambda t: SPR_B + ax * t; L = np.linalg.norm(SPR_T - SPR_B)
     body = bush(SPR_B, (1, 0, 0), .019, .040) + loft(AL, [[tuple(q(z) + frame_to(ax) @ A([sx * w, sy * t, 0])) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z, w, t in ((.010, .016, .020), (.060, .018, .024), (.085, .024, .026))], bevel=.004, angle=30) + lathe('plastic_black', [(0, .080), (.0255, .080), (.0270, .084), (.0270, .300), (.0255, .306), (0, .306)], 32, SPR_B, ax) + lathe(S_, [(.027, .206), (.060, .210), (.068, .220), (.070, .218), (.062, .205), (.027, .198)], 40, SPR_B, ax)
@@ -78,7 +81,7 @@ def roll_bar(front):
         p += both(box('steel_dark', (FX - .196, .300, .236), (.040, .034, .046), .006) + ring('rubber', (FX - .197, .278, .238), (0, 1, 0), .020, .0125, .044, 24, .003) + hex_bolt(ZN, (FX - .176, .300, .210), (0, 0, 1), .013, .007, .004, 0)) + Part(); q = p.mirror(); return p + Part([g for g in q.g])
 def rack():
     """Hydraulic rack and pinion unit, high at the bulkhead: housing, pinion valve on the left, bellows, pressure pipes."""
-    X, Z = RACK_X, RACK_Z; p = lathe(AL, [(0, -.255), (.026, -.255), (.0285, -.250), (.0285, -.120), (.0265, -.110), (.0265, .195), (.031, .200), (.031, .252), (.026, .256), (0, .256)], 34, (X, 0, Z), (0, 1, 0))
+    X, Z = RACK_X, RACK_Z; p = lathe(AL, [(0, -.170), (.022, -.170), (.022, -.255), (.026, -.255), (.0285, -.250), (.0285, -.120), (.0265, -.110), (.0265, .195), (.031, .200), (.031, .252), (.027, .256), (.022, .256), (.022, .170), (0, .170)], 34, (X, 0, Z), (0, 1, 0))
     v = unit([.30, -.10, .95]); o = A([X + .030, -.175, Z - .012]); p += lathe(AL, [(0, -.040), (.022, -.040), (.028, -.030), (.030, .010), (.036, .016), (.036, .034), (.027, .040), (.027, .098), (.022, .104), (0, .104)], 32, o, v) + link_bar(AL, [o - v * .01, A([X, -.175, Z])], .060, .040, h=.008, web=False, up=(0, 1, 0)) + cyl('steel', o + v * .10, o + v * .150, .0085, 20, .001) + lathe('rubber', [(.022, .100), (.026, .104), (.020, .120), (.010, .122)], 26, o, v)
     for y in (-.215, .215): p += both(Part()) + box(AL, (X + .030, y, Z + .010), (.050, .044, .030), .006, 3) + hex_bolt(ZN, (X + .036, y, Z + .026), (0, 0, -1), .016, .009, .005, 0)
     p += lathe(AL, [(0, 0), (.019, 0), (.019, .020), (.015, .026), (0, .026)], 28, (X - .026, -.175, Z), (-1, 0, 0)) + lathe(ZN, [(0, .027), (.012, .027), (.012, .024), (0, .024)], 6, (X - .026, -.175, Z), (-1, 0, 0), angle=20)       # rack thrust piece
@@ -86,7 +89,7 @@ def rack():
     for q in PORTS: p += lathe(AL, [(0, -.012), (.0105, -.012), (.0105, .004), (0, .004)], 22, q, (0, -1, 0))
     return p + rib_box(AL, (X - .001, -.05, Z + .030), (.018, .12, .006), .001)
 PIN = (A([RACK_X + .030, -.175, RACK_Z - .012]), unit([.30, -.10, .95]))
-PORTS = (PIN[0] + PIN[1] * .034 + A([0, -.034, 0]), PIN[0] + PIN[1] * .072 + A([0, -.030, 0]))      # pressure, return
+PORTS = (PIN[0] + PIN[1] * .066 + A([0, -.030, 0]), PIN[0] + PIN[1] * .099 + A([0, -.030, 0]))      # pressure, return
 def rack_bar():
     X, Z = RACK_X, RACK_Z; p = cyl('steel', (X, -.300, Z), (X, .300, Z), .0125, 24, .001)
     for i in range(34): p += box('steel_dark', (X + .0118, -.262 + i * .0052, Z), (.0024, .0026, .016), .0004, 1)
@@ -120,16 +123,16 @@ CVO = A([FX, .660, WZ])
 def gearbox():
     p = Part(); secs = []
     for x, w, h, z in ((-1.300, .176, .190, .345), (-1.260, .180, .194, .345), (-1.225, .150, .160, .346), (-1.12, .124, .128, .344), (-.96, .108, .118, .348), (-.74, .092, .108, .358), (-.70, .080, .095, .358)):
-        secs.append([(x, w * (abs(math.cos(a)) ** .62) * np.sign(math.cos(a)), z + h * (abs(math.sin(a)) ** .62) * np.sign(math.sin(a))) for a in np.linspace(0, 2 * math.pi, 44, endpoint=False)])
+        secs.append([(x, w * (abs(math.cos(a)) ** .62) * np.sign(math.cos(a)), max(.186, z + h * (abs(math.sin(a)) ** .62) * np.sign(math.sin(a)))) for a in np.linspace(0, 2 * math.pi, 44, endpoint=False)])      # flat below: the undertray passes there
     p += loft(AL, secs, angle=38)
-    for k in range(14): a = 2 * math.pi * k / 14; p += box(AL, (-1.15, .124 * math.cos(a), .344 + .130 * math.sin(a)), (.13, .006, .016), .0015, 1, R=rotm('x', a))
-    for k in range(12): a = 2 * math.pi * (k + .5) / 12; p += hex_bolt(ZN, (-1.285, .176 * math.cos(a), .345 + .186 * math.sin(a)), (-1, 0, 0), .013, .007, .004, 0)
+    for k in range(14): a = 2 * math.pi * k / 14; p += box(AL, (-1.15, .124 * math.cos(a), max(.190, .344 + .130 * math.sin(a))), (.13, .006, .016), .0015, 1, R=rotm('x', a))
+    for k in range(12): a = 2 * math.pi * (k + .5) / 12; p += Part() if math.sin(a) < -.75 else hex_bolt(ZN, (-1.285, .176 * math.cos(a), .345 + .186 * math.sin(a)), (-1, 0, 0), .013, .007, .004, 0)
     p += both(lathe(AL, [(0, 0), (.062, 0), (.066, .012), (.050, .020), (.050, .034), (0, .034)], 40, (-1.140, .060, .338), (0, 1, 0)) + lathe('steel', [(0, .038), (.048, .038), (.050, .040), (.050, .048), (0, .048)], 40, (-1.140, .050, .338), (0, 1, 0)))
     for k in range(6): a = k * math.pi / 3; p += both(allen_bolt(ZN, (-1.140 + .040 * math.cos(a), .099, .338 + .040 * math.sin(a)), (0, -1, 0), .006, .005, .0035, .006))
     p += lathe(ZN, [(0, 0), (.012, 0), (.012, .004), (0, .004)], 24, (-1.02, .0, .216), (0, 0, -1)) + hex_bolt(ZN, (-1.04, -.118, .345), (0, 1, 0), .017, .004, .005, 0)
     p += box(S_, (-.735, 0, .235), (.090, .36, .012), .004) + box('rubber', (-.735, 0, .252), (.070, .080, .030), .008, 3) + both(hex_bolt(ZN, (-.735, .150, .228), (0, 0, 1), .016, .009, .005, .02)); return p
 def drive_shaft():
-    a, b = FLG, CVO; d = unit(b - a); L = np.linalg.norm(b - a); return lathe('steel', [(0, 0), (.050, 0), (.050, .036), (.046, .040), (.030, .040), (0, .040)], 40, a, d) + boot('rubber', a + d * .040, a + d * .125, .043, .0165, 4, .45) + lathe(S_, [(0, .10), (.0135, .10), (.0135, L - .10), (0, L - .10)], 24, a, d) + boot('rubber', b - d * .030, b - d * .128, .045, .0165, 5, .45) + lathe('steel', [(0, L - .032), (.046, L - .032), (.047, L - .02), (.044, L + .004), (0, L + .006)], 36, a, d) + spring_clamp(b - d * .036, d, .0455, .008) + spring_clamp(a + d * .046, d, .0435, .008)
+    a, b = FLG, CVO; d = unit(b - a); L = np.linalg.norm(b - a); return lathe('steel', [(0, 0), (.050, 0), (.050, .036), (.046, .040), (.030, .040), (0, .040)], 40, a, d) + boot('rubber', a + d * .040, a + d * .125, .043, .0165, 4, .45) + lathe(S_, [(0, .10), (.0135, .10), (.0135, L - .10), (0, L - .10)], 24, a, d) + boot('rubber', b - d * .028, b - d * .112, .037, .0155, 5, .40) + spring_clamp(b - d * .036, d, .0392, .008) + spring_clamp(a + d * .046, d, .0435, .008)
 def exhaust():
     p = lathe(S_, [(.030, 0), (.062, .020), (.066, .030), (.066, .240), (.062, .250), (.030, .270)], 40, (-1.02, .165, .212), (1, -.10, -.02)); ex = spline([(-1.345, .235, .388), (-1.337, .232, .33), (-1.290, .215, .245), (-1.18, .19, .216), (-1.03, .167, .212)], .015); p += tube(S_, ex, .029, 20)
     P = spline([(-.755, .138, .207), (-.60, .10, .195), (-.40, .045, .185), (.30, .035, .180), (.62, .02, .182), (.92, -.03, .182), (1.08, -.10, .196), (1.24, -.150, .220), (1.45, -.160, .228), (1.56, -.185, .232), (1.65, -.290, .242), (1.73, -.36, .246)], .02); p += tube(S_, P, .0275, 22)
@@ -162,7 +165,7 @@ def tank():
     p = loft(BK, secs, bevel=.008, angle=40)
     for y in (-.36, .36): p += sweep('galv', spline([(.585, y, .305), (.612, y, .250), (.645, y, .177), (.86, y, .1755), (1.005, y, .177), (1.036, y, .250), (1.048, y, .305)], .015), [(-.001, -.016), (.001, -.016), (.001, .016), (-.001, .016)], up=(0, 0, 1)) + hex_bolt(ZN, (.588, y, .297), (0, 0, 1), .013, .007, .004, .01)
     for i in range(5): p += box(BK, (.72 + .07 * i, .36, .1788), (.008, .26, .004), .001) + box(BK, (.72 + .07 * i, -.36, .1788), (.008, .26, .004), .001)
-    return p + tube(BK, spline([(1.00, .50, .285), (1.14, .60, .36), (1.30, .69, .56), (1.46, .74, .78)], .015), .024, 18)
+    return p + tube(BK, spline([(.930, .515, .285), (.922, .585, .345), (.918, .640, .440), (.955, .660, .545), (1.040, .668, .640), (1.150, .676, .703), (1.270, .690, .735), (1.380, .712, .757), (1.46, .74, .78)], .015), .024, 18)      # filler neck: up ahead of the wheel-arch liner and over it
 def floor_ribs():
     """Floor pan from below: beads, side members, grommets, seam and the plastic side covers."""
     def bump(x, y): return .0055 * sum(math.exp(-((y - q) / .016) ** 2) for q in (.22, .33, .55)) * B.smooth(-.86, -.80, x) * (1 - B.smooth(.42, .50, x))
@@ -177,20 +180,20 @@ def floor_ribs():
     return both(p + j), both(c)
 def undertray():
     """Noise insulation below engine and gearbox: moulded tray with ribs, flanges, louvres and drain holes."""
-    o = rounded([(-1.985, -.30), (-1.90, -.41), (-1.62, -.43), (-1.45, -.36), (-1.10, -.33), (-.98, -.26), (-.98, .26), (-1.10, .33), (-1.45, .36), (-1.62, .43), (-1.90, .41), (-1.985, .30)], .05, .018); hol = [circle2((-1.42, .0), .055, 32), rounded([(-1.30, -.18), (-1.20, -.18), (-1.20, -.06), (-1.30, -.06)], .02, .01)]
+    o = rounded([(-1.985, -.30), (-1.90, -.41), (-1.62, -.43), (-1.46, -.355), (-1.405, -.272), (-1.10, -.272), (-.98, -.25), (-.98, .25), (-1.10, .272), (-1.405, .272), (-1.46, .355), (-1.62, .43), (-1.90, .41), (-1.985, .30)], .05, .018); hol = [circle2((-1.42, .0), .055, 32), rounded([(-1.30, -.18), (-1.20, -.18), (-1.20, -.06), (-1.30, -.06)], .02, .01)]
     q, t = triangulate(o, hol, .022); z = lambda q: .172 + .020 * np.clip((-1.72 - q[:, 0]) / .26, 0, 1) ** 1.5 + .012 * B.smooth(.24, .40, np.abs(q[:, 1])) - .004 * (np.abs(np.sin(q[:, 0] * 22)) > .93) - .003 * (np.abs(np.sin(q[:, 1] * 20)) > .95); P = np.c_[q, z(q)]
     p = raw(BK, P, np.tile([0, 0, -1.], (len(P), 1)), t) + raw('foam', P + A([0, 0, .004]), np.tile([0, 0, 1.], (len(P), 1)), t); e = np.c_[o, z(o)]; p += sweep(BK, e, [(-.002, -.002), (.014, -.002), (.014, .001), (-.002, .001)], closed=True, up=(0, 0, 1))
     for h in hol: p += sweep(BK, np.c_[h, z(h)], [(-.002, -.0015), (.008, -.0015), (.008, .0015), (-.002, .0015)], closed=True, up=(0, 0, 1))
     for i in range(6): p += box(BK, (-1.84 + i * .022, .0, .186), (.004, .26, .010), .001, R=rotm('y', .7))
     return p
-UT = [(-1.955, -.24), (-1.955, .24), (-1.66, -.405), (-1.66, .405), (-1.27, -.330), (-1.27, .330), (-1.005, -.21), (-1.005, .21)]
+UT = [(-1.955, -.24), (-1.955, .24), (-1.66, -.405), (-1.66, .405), (-1.27, -.254), (-1.27, .254), (-1.005, -.21), (-1.005, .21)]
 def utz(x, y): return .172 + .020 * max(0, (-1.72 - x) / .26) ** 1.5 + .012 * float(B.smooth(.24, .40, abs(y)))
 
 # ---- brake pipes and parking brake
 def brake_lines():
     p = Part(); mc = A([-1.150, -.400, .728]); T = lambda pts, r=.0024: tube(ZN, spline(pts, .012), r, 8)
-    for i, (y, end) in enumerate(((-.560, (FX + .085, -.575, .490)), (.560, (FX + .085, .575, .490)))): p += T([mc + A([0, .01 * i, 0]), (-1.205, -.42 + .02 * i, .715), (-1.215, -.46 + .92 * i, .640 - .02 * i), (FX + .11, y * 1.02, .60), end]) + hex_bolt(ZN, A(end) + A([0, 0, .004]), (0, 0, -1), .011, .012, .0045, 0, 0) + box(S_, A(end) + A([0, 0, -.006]), (.030, .024, .005), .001)
-    for i, s in enumerate((-1, 1)): p += T([mc + A([0, .02 + .01 * i, 0]), (-1.18, -.30, .55), (-1.02, -.262 + .008 * i, .220), (-.80, -.262 + .008 * i, .178), (.50, -.262 + .008 * i, .178), (.60, -.262 + .3 * i, .330), (1.02, s * .30, .347), (1.09, s * .42, .368), (1.112, s * .478, .368), (RX - .17, s * .530, .360)]) + hex_bolt(ZN, (RX - .17, s * .532, .360), (0, -s, 0), .011, .012, .0045, 0, 0) + box(S_, (RX - .17, s * .528, .360), (.030, .005, .030), .001)
+    for i, (y, end) in enumerate(((-1, (FX + .074, -.506, .482)), (1, (FX + .074, .506, .482)))): p += T([mc + A([0, .01 * i, 0]), (-1.205, -.42 + .02 * i, .715), (-1.135, -.46 + .92 * i, .640 - .02 * i), (-1.150, y * .456, .603), (-1.205, y * .464, .590), (-1.236, y * .482, .556), A(end) + A([.004, -y * .006, .030]), end]) + hex_bolt(ZN, A(end) + A([0, 0, .004]), (0, 0, -1), .011, .012, .0045, 0, 0) + box(S_, A(end) + A([0, 0, -.006]), (.030, .024, .005), .001)
+    for i, s in enumerate((-1, 1)): p += T([mc + A([0, .02 + .01 * i, 0]), (-1.075, -.372 + .008 * i, .620), (-1.050, -.350 + .008 * i, .450), (-1.02, -.335 + .008 * i, .220), (-.80, -.262 + .008 * i, .178), (.50, -.262 + .008 * i, .178), (.60, -.262 + .3 * i, .330), (1.00, s * .30, .360), (1.045, s * .36, .420), (1.075, s * .39, .485), (1.12, s * .42, .506), (1.28, s * .455, .506), (1.42, s * .485, .509), (RX + .145, s * .498, .507), (RX + .150, s * .500, .490)]) + hex_bolt(ZN, (RX + .150, s * .500, .481), (0, 0, -1), .011, .012, .0045, 0, 0) + box(S_, (RX + .150, s * .496, .477), (.030, .032, .005), .001) + box(S_, (RX + .150, s * .4815, .504), (.030, .004, .056), .001)
     for x in np.linspace(-.72, .42, 5): p += box('plastic_grey', (x, -.258, .1785), (.014, .034, .009), .0015)
     return p
 HB = A([.100, .048, .478])                                                # handle pivot side in the cabin
@@ -211,12 +214,12 @@ def hb_equalizer():
     p = link_bar('galv', [EQ + A([0, -.040, 0]), EQ + A([-.006, 0, 0]), EQ + A([0, .040, 0])], .024, .008, h=.005, web=False, scale=([0, .5, 1], [.8, 1.2, .8])); return p + both(Part()) + sphere('steel', EQ + A([.004, -.038, 0]), .006, 14) + sphere('steel', EQ + A([.004, .038, 0]), .006, 14)
 CEND = A([RX + .098, .640, .386])                                         # cable end at the caliper lever, right
 def cable_path(s):
-    y = EQ[1] + s * .038; return spline([(.245, y, .420), (.36, .02 + s * .050, .400), (.46, s * .10, .325), (.55, s * .160, .225), (.72, s * .230, .345), (1.0, s * .325, .350), (1.066, s * .335, .325), (1.100, s * .345, .255), (1.140, s * .345, .198), (1.176, s * .334, .1830), (RX - .112, s * .326, .1815), (RX - .052, s * .368, .1810), (RX + .012, s * .378, .1815), (RX + .076, s * .460, .1825), (RX + .100, s * .540, .1840), (RX + .106, s * .582, .2080), (RX + .100, s * .584, .270), (RX + .076, s * .590, .340), (RX + .046, s * .612, .405), (RX + .052, s * .634, .430), (CEND[0], s * CEND[1], CEND[2])], .012)
+    y = EQ[1] + s * .038; return spline([(.245, y, .420), (.36, .02 + s * .050, .400), (.46, s * .08, .322), (.56, s * .110, .308), (.64, s * .160, .3360), (.72, s * .230, .3360), (1.0, s * .325, .3390), (1.055, s * .335, .3220), (1.100, s * .345, .255), (1.140, s * .345, .198), (1.176, s * .334, .1830), (RX - .112, s * .326, .1785), (RX - .052, s * .368, .1780), (RX + .012, s * .378, .1780), (RX + .076, s * .460, .1795), (RX + .100, s * .540, .1840), (RX + .106, s * .582, .2080), (RX + .100, s * .584, .270), (RX + .076, s * .590, .340), (RX + .046, s * .612, .405), (RX + .052, s * .634, .430), (CEND[0], s * CEND[1], CEND[2])], .012)
 def hb_cable(s):
     P = cable_path(s); L = pathlen(P); a = int(np.searchsorted(L, .115)); b = int(np.searchsorted(L, L[-1] - .060)); p = tube('cable', P, .0015, 8) + tube('cable_housing', P[a:b], .0052, 14)
     for i, d in ((a, 1), (b - 1, -1)): u = unit(P[min(i + 1, len(P) - 1)] - P[i - 1]) * d; p += cyl(ZN, P[i] - u * .010, P[i] + u * .022, .0068, 18, .001) + lathe('rubber', [(.0068, .022), (.008, .024), (.0055, .040)], 18, P[i], u) + ring(ZN, P[i] + u * .002, u, .0095, .0066, .003, 20, .0004)
     p += sphere(ZN, P[-1], .0045, 14) + cyl(ZN, P[-1] - unit(P[-1] - P[-4]) * .012, P[-1], .003, 12)
-    for t in (.36, .55, .72): o, u = at(P, t); p += box('galv', o + A([0, 0, .010]), (.014, .020, .003), .0008) + ring('rubber', o - u * .006, u, .0085, .0052, .012, 20, .001)
+    for t in (.36, .55, .72): o, u = at(P, t); p += (box('galv', o + A([0, 0, .010]), (.014, .020, .003), .0008) if t < .5 else Part()) + ring('rubber', o - u * .006, u, .0085 if t < .5 else .0078, .0052, .012, 20, .001)
     return p, P
 
 def flow(p): return [gl(q) for q in resample(A(p, float), .03)]
@@ -231,7 +234,7 @@ def build(sc):
             add((name + '_' + c) if '@' not in name else name.replace('@', '_' + c + '@'), part if s > 0 else part.mirror(), 'chassis', tuple(M(piv, s)), **x)
     for s, c in ((1, 'r'), (-1, 'l')):
         f = (lambda p: p) if s > 0 else (lambda p: p.mirror()); add('upright_f' + c, f(j['uf']), 'chassis', tuple(M(KING[0], s)), king=[gl(M(KING[0], s)), gl(M(KING[1], s))], tie=[gl(M(TIE_I, s)), gl(M(TIE_O, s))]); add('upright_r' + c, f(j['cr']), 'chassis', tuple(M(RBO, s)))
-        add('hub_f' + c, f(hub(FX, .760)), 'chassis', (FX, s * .760, WZ)); add('hub_r' + c, f(hub(RX, .760)), 'chassis', (RX, s * .760, WZ)); add('dust_shield_f' + c, f(dust_shield(FX, True)), 'chassis', (FX, s * .70, WZ)); add('dust_shield_r' + c, f(dust_shield(RX, False)), 'chassis', (RX, s * .70, WZ))
+        add('hub_f' + c, f(hub(FX, .760, True)), 'chassis', (FX, s * .760, WZ)); add('hub_r' + c, f(hub(RX, .760)), 'chassis', (RX, s * .760, WZ)); add('dust_shield_f' + c, f(dust_shield(FX, True)), 'chassis', (FX, s * .70, WZ)); add('dust_shield_r' + c, f(dust_shield(RX, False)), 'chassis', (RX, s * .70, WZ))
     for n, (p, a, b) in T.items(): lr(n, p, a, 'chassis', a, 'upright_f_', b)
     fix = lambda n: n
     bd, rod, cs = j['st']; lr('damper_body', bd, SPR_B, 'arm_lower_front_', SPR_B, 'chassis', SPR_T); lr('damper_rod', rod, SPR_T, 'chassis', SPR_T, 'arm_lower_front_', SPR_B); lr('front_spring', cs, SPR_B, 'arm_lower_front_', SPR_B, 'chassis', SPR_T, True)

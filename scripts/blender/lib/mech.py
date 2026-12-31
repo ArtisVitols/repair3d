@@ -6,14 +6,16 @@ gl = lambda p: [float(p[0]), float(p[2]), float(-p[1])]                     # au
 unit = lambda d: A(d, float) / np.linalg.norm(A(d, float))
 def hexa(r, a0=0.): a = np.arange(6) * math.pi / 3 + a0; return np.stack([r * np.cos(a), r * np.sin(a)], 1)
 
-def hex_bolt(mat, o, d, af=.013, hh=.006, r=.004, L=.020, flange=1.45, nut=False):
-    """Hexagon head with washer face and chamfer at o; the shank points along d."""
-    d = unit(d); o = A(o, float); R = frame_to(-d); k = af / math.sqrt(3); p = Part(); h0 = .0012 if flange else 0
+def hex_bolt(mat, o, d, af=.013, hh=.006, r=.004, L=.020, flange=1.45, nut=False, collar=0):
+    """Hexagon head with washer face and chamfer at o; the shank points along d. A collar lifts the head off the surface, so that a spanner has room."""
+    d = unit(d); o = A(o, float); R = frame_to(-d); k = af / math.sqrt(3); p = Part(); foot = o; o = o - d * collar
+    if collar: p += cyl(mat, foot + d * .0005, o, af * .5 * (flange or 1.2), 24, .0003)
+    h0 = .0012 if flange else 0
     if flange: p += lathe(mat, [(0, 0), (af * .5 * flange, 0), (af * .5 * flange, h0 * .6), (af * .5 * 1.05, h0 * 1.6), (0, h0 * 1.6)], 24, o, -d)
     q = hexa(k); S = lambda s, z: np.c_[q * s, np.full(6, z)] @ R.T + o
     p += loft(mat, [S(1, h0), S(1, h0 + hh * .86), S(.90, h0 + hh)], angle=25)
     if nut: p += cyl(mat, o - d * (h0 + hh), o - d * (h0 + hh * 1.7), r, 14, .0004)
-    if L: p += thread(mat, o, d, r, L)
+    if L: p += thread(mat, foot, d, r, L)
     return p
 def thread(mat, o, d, r, L):
     d = unit(d); o = A(o, float); pt = max(.0014, r * .28); n = int((L - r) / pt); pr = [(r, 0)]
@@ -31,9 +33,12 @@ def hose(mat, pts, r, h=.012, n=16, ends=.0, corr=None):
 def at(P, t):
     """Point and direction at share t of a polyline."""
     P = A(P, float); s = pathlen(P); q = t * s[-1]; i = min(max(int(np.searchsorted(s, q)) - 1, 0), len(P) - 2); return P[i] + (P[i + 1] - P[i]) * (q - s[i]) / max(s[i + 1] - s[i], 1e-9), unit(P[i + 1] - P[i])
-def worm_clamp(o, d, r, w=.009):
-    d = unit(d); R = frame_to(d); o = A(o, float); p = ring('steel', o - d * w / 2, d, r + .0011, r - .0002, w, 36, .0003); c = o + R[:, 0] * (r + .005)
-    return p + box('steel_zinc', c, (.008, .013, w * 1.15), .0012, R=R) + hex_bolt('steel_zinc', c + R[:, 1] * .0085, -R[:, 1], .007, .004, .0025, 0, 1.1)
+def worm_clamp(o, d, r, w=.009, out=.0085, up=None, side=1):
+    """Worm drive clip. The screw points along `up`; `side` chooses on which side of the hose it lies."""
+    d = unit(d); R = frame_to(d); o = A(o, float)
+    if up is not None: u = unit(A(up, float) - d * (A(up, float) @ d)); R = np.stack([np.cross(u, d) * side, u, d], 1)
+    p = ring('steel', o - d * w / 2, d, r + .0011, r - .0002, w, 36, .0003); c = o + R[:, 0] * (r + .005)
+    return p + box('steel_zinc', c, (.008, .013, w * 1.15), .0012, R=R) + (cyl('steel_zinc', c + R[:, 1] * .006, c + R[:, 1] * out, .0028, 14) if out > .009 else Part()) + hex_bolt('steel_zinc', c + R[:, 1] * out, -R[:, 1], .007, .004, .0025, 0, 1.1)
 def spring_clamp(o, d, r, w=.010):
     d = unit(d); R = frame_to(d); o = A(o, float); a = np.linspace(.32, 2 * math.pi - .32, 30); P = np.stack([np.cos(a), np.sin(a), 0 * a], 1) * (r + .0008) @ R.T + o
     p = sweep('steel_zinc', P, [(-.0006, -w / 2), (.0006, -w / 2), (.0006, w / 2), (-.0006, w / 2)], angle=30) if False else Part()
@@ -54,7 +59,7 @@ def ball_joint(o, d, r=.017, stud=.030, nut=True):
     d = unit(d); o = A(o, float); p = lathe('steel_dark', [(0, -r * .9), (r * .7, -r * .9), (r, -r * .5), (r, r * .45), (r * .85, r * .62), (0, r * .62)], 28, o, d) + lathe('rubber', [(r * .86, r * .55), (r * 1.02, r * .85), (r * .85, r * 1.15), (r * .55, r * 1.5), (.0068, r * 1.6)], 24, o, d, angle=70) + cyl('steel_zinc', o + d * r, o + d * (r + stud), .0058, 16, .0008)
     return p + (hex_bolt('steel_zinc', o + d * (r + stud * .72), -d, .016, .008, .0055, 0, 1.25) if nut else Part())
 def bush(o, d, r=.021, w=.040, bolt=True):
-    d = unit(d); o = A(o, float); p = ring('steel_dark', o - d * w / 2, d, r, r - .004, w, 30, .0012) + ring('rubber', o - d * w * .46, d, r - .0038, .0095, w * .92, 26, .002) + ring('steel_zinc', o - d * w * .56, d, .0098, .0058, w * 1.12, 20, .0006)
+    d = unit(d); o = A(o, float); p = ring('steel_dark', o - d * w / 2, d, r, r - .004, w, 30, .0012) + ring('rubber', o - d * w * .46, d, r - .0038, .0095, w * .92, 26, .002) + ring('steel_zinc', o - d * w * .56, d, .0098, .0064, w * 1.12, 20, .0006)
     return p + (hex_bolt('steel_zinc', o - d * w * .56, d, .016, .008, .0055, w * 1.45) if bolt else Part())
 def link_bar(mat, pts, w, t, h=.012, scale=None, up=(0, 0, 1), web=True):
     """Forged arm: I-section swept along a curve, tapering towards the eyes."""

@@ -24,4 +24,13 @@ export const CAMERAS: CameraPreset[] = [
   c('door', 'Driver door interior', [1.45, 1.15, 1.85], [-0.6, 0.72, 1.28], 36),
 ]
 /** Opening angles in degrees. Estimated from photographs. */
-export const OPEN_ANGLE = { front: 70, rear: 68, hood: 52, tailgate: 80, seat: 93, cargoFloor: 64 }
+/**
+ * Where a door or the bonnet really turns, measured from the origin of its node, in metres. Doors turn about a pin that lies
+ * inside the leading edge, so that the edge dives behind the fender. The bonnet sits on arms that lift its rear edge first.
+ */
+export const HINGE_PIVOT: Record<string, { pivot: [number, number, number]; rise?: { by: [number, number, number]; until: number } }> = {
+  door_fl: { pivot: [0.031, 0, 0.034] }, door_fr: { pivot: [0.031, 0, -0.034] }, door_rl: { pivot: [0.03, 0, 0.026] }, door_rr: { pivot: [0.03, 0, -0.026] },
+  tailgate: { pivot: [-0.04, 0.003, 0] },      // hinges under the roof skin ahead of the gap: the front edge of the gate rises over the roof
+  hood: { pivot: [0.12, -0.01, 0], rise: { by: [-0.012, 0.03, 0], until: 0.12 } },
+}
+export const OPEN_ANGLE = { front: 70, rear: 68, hood: 52, tailgate: 80, seat: 93, cargoFloor: 38 }

@@ -1,6 +1,6 @@
 import { Euler, Vector3 } from 'three'
 import type { AnimationAction, CameraPreset, ChannelId, SafetyWarning } from '../../../../types'
-import { OPEN_ANGLE } from '../vehicle'
+import { HINGE_PIVOT, OPEN_ANGLE } from '../vehicle'
 
 export const D = 'door_fl__'
 export const d = (...ids: string[]) => ids.map((i) => D + i)
@@ -8,7 +8,7 @@ export const range = (p: string, a: number, b: number) => Array.from({ length: b
 
 /** Camera on a point of the opened front left door, given in closed-door coordinates. */
 export function doorCam(id: string, name: string, x: number, y: number, dist: number, yaw = 0, pitch = 8, z = 0.72): CameraPreset {
-  const hinge = new Vector3(-0.846, 0.6, 0.792), q = new Euler(0, (-OPEN_ANGLE.front * Math.PI) / 180, 0)
+  const hinge = new Vector3(-0.846, 0.6, 0.792).add(new Vector3(...HINGE_PIVOT.door_fl.pivot)), q = new Euler(0, (-OPEN_ANGLE.front * Math.PI) / 180, 0)
   const t = new Vector3(x, y, z).sub(hinge).applyEuler(q).add(hinge)
   const e = (pitch * Math.PI) / 180, p = new Vector3()
   // turn outwards until the line of sight clears the B-pillar and the rear door

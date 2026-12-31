@@ -1,5 +1,6 @@
 import type { RepairProcedure, RepairStep, SafetyWarning, TechnicalSpecification, Verification } from '../../../../types'
-import { sideName, type Side } from '../components/lamps'
+import type { Side } from '../components/lamps'
+import { HEADLIGHT_PROCEDURES } from './headlight'
 import { SPECS } from '../specifications/specs'
 import { cam, seq, warn, type Seq } from './helpers'
 
@@ -15,42 +16,6 @@ const step = (id: string, title: string, description: string, parts: string[], c
 const off = (what: string, tools: string[], specs: TechnicalSpecification[], camera: RepairStep['camera'], sources: string[], warnings: SafetyWarning[] = []): RepairStep =>
   step('prepare', 'Switch everything off', `Switch the ignition off, take the key out and turn the light switch to 0. ${what}`, [], camera, null, { tools, specs, warnings: [HOT, ...warnings], sources })
 const CAR_FRONT = cam('front-work', 'Front of the car', [-4.9, 1.75, 2.3], [-2.2, 0.62, 0.15], 34), CAR_REAR = cam('rear-work', 'Rear of the car', [5.2, 1.75, 2.1], [2.2, 0.72, 0.1], 34)
-
-// ---------------------------------------------------------------- headlight
-function headlight(s: Side): RepairProcedure {
-  const k = s === 'l' ? 1 : -1, n = sideName(s), H = `headlight_${s}`, h = (x: string) => `${H}__${x}`, c = (id: string, name: string, p: [number, number, number], t: [number, number, number], fov = 30) => cam(`${id}-${s}`, name, [p[0], p[1], p[2] * k], [t[0], t[1], t[2] * k], fov)
-  const bay = c('bay', 'Behind the headlight', [-2.95, 1.55, 0.2], [-1.92, 0.68, 0.5], 30), bolts = c('bolts', 'Headlight bolts', [-2.2, 1.62, 0.82], [-1.95, 0.64, 0.54], 22), out = c('out', 'Headlight and bench', [-4.3, 1.75, 1.75], [-2.55, 0.68, 0.42], 34), bench = c('bench', 'Back of the headlight', [-3.62, 1.5, 0.98], [-3.03, 0.87, 0.33], 30), outer = c('outer', 'Outer end of the headlight', [-3.45, 1.45, 1.2], [-3.0, 0.88, 0.45], 28)
-  const b1 = `headlight_bolt_1_${s}`, b5 = `headlight_bolt_5_${s}`, loose = [`headlight_bolt_2_${s}`, `headlight_bolt_4_${s}`], plug = `connector_headlight_${s}`, cover = `bay_cover_${s}`, right = s === 'r', duct = 'air_intake_duct', ductBolts = ['air_duct_bolt_1', 'air_duct_bolt_2']
-  const single = right ? 'For dipped beam, main beam or side light alone, the manual leaves the headlight in place and removes the air filter housing instead.' : 'For main beam or side light alone, the manual leaves the headlight in place and works from above, behind the engine bay cover.'
-  return {
-    id: `bulbs-front-${s}`, group: 'lights', title: `Change headlight bulbs, ${n}`, summary: `Dipped beam, main beam, side light and turn signal in the ${n} headlight.`, kind: 'repair', difficulty: 'Intermediate', verification: VER, notice: NOTICE,
-    tools: ['t30_ratchet', 'tape', 'gloves', 'torque'], replacementParts: [], initial: SHUT, bay: `front_${s}`, replaces: ['low', 'high', 'side', 'turn'].map((b) => h(`bulb_${b}`)),
-    steps: [
-      off(`Taking the headlight out gives access to all four bulbs. ${single}`, ['t30_ratchet', 'tape', 'gloves', 'torque'], [SPECS.bulbLow, SPECS.bulbHigh, SPECS.bulbSide, SPECS.bulbTurn], CAR_FRONT, ['wm_head', 'wm_headview', 'wm_low', 'wm_high'], [warn('danger', 'For halogen headlights only. Xenon headlights work with dangerously high voltage. Leave them to a specialist.')]),
-      step('hood', 'Open the bonnet', 'Open and secure the bonnet.', ['hood_panel'], out, seq().channel('hood', 1, 2), { verification: REF, sources: ['ifixit_head'], highlight: [] }),
-      right
-        ? step('cover-off', 'Remove cover and air duct', 'Detach the engine bay cover behind the headlight. Undo the bolts of the air duct and take the duct out. If a solenoid valve is clipped to the duct, detach it first.', [cover, ...ductBolts, duct], bay, seq().remove(cover, 2).unscrew(ductBolts, 't30_ratchet').remove(duct, 2.2), { tools: ['t30_ratchet'], sources: ['wm_head'] })
-        : step('cover-off', 'Remove the engine bay cover', 'Detach the cover behind the headlight.', [cover], bay, seq().remove(cover, 2.2), { sources: ['wm_head'] }),
-      step('bolts-off', 'Undo the headlight bolts', 'Cover the paint below the headlight with tape. Take bolts 1 and 5 out. Loosen bolts 2 and 4 by a few turns only.', [b1, b5, ...loose], bolts, seq().unscrew([b1, b5], 't30_ratchet').unscrew(loose, 't30_ratchet', 1.7, 0.12), { tools: ['tape', 't30_ratchet'], warnings: [warn('info', 'One bolt sits deep behind the headlight. Do not drop it into the engine bay.')], specs: [SPECS.headlightTool], sources: ['wm_head', 'ifixit_head'] }),
-      step('unplug', 'Unplug the headlight', 'Release the catch and pull the connector off. Cut the cable tie if there is one.', [plug], bolts, seq().disconnect(plug, undefined, 1.6), { sources: ['wm_head'] }),
-      step('lamp-off', 'Take the headlight out', 'Pull the headlight out towards the front. Lay it on a soft cloth with the lens facing down.', [H], out, seq().remove(H, 4), { warnings: [warn('caution', 'The lens scratches easily, and so does the bumper paint.')], sources: ['wm_head'] }),
-      step('low-off', 'Take out the dipped beam bulb', 'Release the clip and take the middle cover off. Unplug the bulb, swing the wire clip aside and lift the bulb out.', [h('cover_low'), h('plug_low'), h('spring_low'), h('bulb_low')], bench, seq().remove(h('cover_low'), 1.8).disconnect(h('plug_low'), undefined, 1.3).disconnect(h('spring_low'), undefined, 1).remove(h('bulb_low'), 1.8), { specs: [SPECS.bulbLow], sources: ['wm_low', 'wm_headview'] }),
-      step('low-on', 'Fit the new dipped beam bulb', 'Set the new bulb into its seat so that the flange lies flat. Close the wire clip, plug the connector on and fit the cover.', [h('bulb_low') + N, h('spring_low'), h('plug_low'), h('cover_low')], bench, seq().install(h('bulb_low') + N, 1.8).connect(h('spring_low'), 1).connect(h('plug_low'), 1.2).install(h('cover_low'), 1.8), { tools: ['gloves'], warnings: [GLASS], specs: [SPECS.bulbLow], sources: ['wm_low', 'wm_headview'] }),
-      step('high-off', 'Take out the main beam bulb', 'Release the clip and take the inner cover off. Unplug the bulb, swing the wire clip aside and lift the bulb out.', [h('cover_high'), h('plug_high'), h('spring_high'), h('bulb_high')], bench, seq().remove(h('cover_high'), 1.8).disconnect(h('plug_high'), undefined, 1.3).disconnect(h('spring_high'), undefined, 1).remove(h('bulb_high'), 1.8), { specs: [SPECS.bulbHigh], sources: ['wm_high', 'wm_headview'] }),
-      step('side-off', 'Take out the side light bulb', `Turn the range control motor ${right ? 'anti-clockwise' : 'clockwise'} to release it; it stays in the headlight. Squeeze the two tabs, pull the holder out and pull the bulb from the holder.`, [h('motor_range'), h('holder_side'), h('bulb_side')], bench, seq().disconnect(h('motor_range'), undefined, 1.2).remove(h('holder_side'), 1.8).remove(h('bulb_side'), 1.6), { specs: [SPECS.bulbSide], sources: ['wm_side', 'wm_headview'] }),
-      step('side-on', 'Fit the new side light bulb', 'Push the new bulb into the holder and the holder into the headlight until both tabs click. Lock the range control motor again.', [h('bulb_side') + N, h('holder_side'), h('motor_range')], bench, seq().install(h('bulb_side') + N, 1.6).install(h('holder_side'), 1.8).connect(h('motor_range'), 1.2), { tools: ['gloves'], warnings: [GLASS], specs: [SPECS.bulbSide], sources: ['wm_side', 'wm_headview'] }),
-      step('high-on', 'Fit the new main beam bulb', 'Set the new bulb into its seat so that the flange lies flat. Close the wire clip, plug the connector on and fit the cover.', [h('bulb_high') + N, h('spring_high'), h('plug_high'), h('cover_high')], bench, seq().install(h('bulb_high') + N, 1.8).connect(h('spring_high'), 1).connect(h('plug_high'), 1.2).install(h('cover_high'), 1.8), { tools: ['gloves'], warnings: [GLASS], specs: [SPECS.bulbHigh], sources: ['wm_high', 'wm_headview'] }),
-      step('turn-off', 'Take out the turn signal bulb', 'Turn the holder at the outer end anti-clockwise and pull it out. Turn the bulb out of the holder.', [h('holder_turn'), h('bulb_turn')], outer, seq().remove(h('holder_turn'), 2.2).remove(h('bulb_turn'), 1.8), { specs: [SPECS.bulbTurn], sources: ['wm_turn', 'wm_headview'] }),
-      step('turn-on', 'Fit the new turn signal bulb', 'Turn the new orange bulb into the holder. Insert the holder and turn it clockwise until it locks.', [h('bulb_turn') + N, h('holder_turn')], outer, seq().install(h('bulb_turn') + N, 1.8).install(h('holder_turn'), 2.2), { tools: ['gloves'], warnings: [GLASS], specs: [SPECS.bulbTurn], sources: ['wm_turn', 'wm_headview'] }),
-      step('lamp-on', 'Refit the headlight', 'Check that both vents are in place on the underside. Slide the headlight straight in as far as it goes, plug the connector in and fit bolts 1 and 5.', [H, plug, b1, b5], out, seq().install(H, 4).connect(plug, 1.4).screw([b1, b5], 't30_ratchet', 1.6), { tools: ['t30_ratchet'], sources: ['wm_head'] }),
-      step('bolts-on', 'Align and tighten', 'Align the headlight so that its gaps to bonnet, wing and bumper are even. Then tighten all bolts.', [b1, b5, ...loose], bolts, seq().screw(loose, 't30_ratchet', 1.7, 0), { tools: ['t30_ratchet', 'torque'], specs: [SPECS.headlightBolt, SPECS.headlightTool], sources: ['wm_head'] }),
-      right
-        ? step('cover-on', 'Refit air duct and cover', 'Fit the air duct and its bolts, then clip the engine bay cover on. Remove the tape.', [duct, ...ductBolts, cover], bay, seq().install(duct, 2.2).screw(ductBolts, 't30_ratchet', 1.6).install(cover, 2), { tools: ['t30_ratchet'], sources: ['wm_head'] })
-        : step('cover-on', 'Refit the engine bay cover', 'Clip the cover on and remove the tape.', [cover], bay, seq().install(cover, 2.2), { sources: ['wm_head'] }),
-      step('test', 'Test the lights', 'Switch on side light, dipped beam, main beam and turn signal one after the other. Close the bonnet. Have the headlight setting checked.', [H], CAR_FRONT, seq().channel('lights', 1, 1.2).show([H], 2).channel('lights', 0, 1.2).channel('hood', 0, 2), { warnings: [warn('caution', 'A headlight that is set too high dazzles other drivers.')], specs: [SPECS.aim], sources: ['wm_head'] }),
-    ],
-  }
-}
 
 // ---------------------------------------------------------------- fog lights
 const fogCam = (s: Side, close = false) => { const k = s === 'l' ? 1 : -1; return close ? cam(`fog-${s}`, 'Fog light', [-2.92, 0.62, 1.42 * k], [-2.12, 0.35, 0.54 * k], 26) : cam(`fog-bench-${s}`, 'Fog light on the bench', [-3.95, 1.45, 0.85 * k], [-2.95, 0.68, 0.3 * k], 30) }
@@ -151,4 +116,4 @@ const upper: RepairProcedure = {
   ],
 }
 
-export const LIGHT_PROCEDURES: RepairProcedure[] = [headlight('l'), headlight('r'), fog, side, rear, plate, upper]
+export const LIGHT_PROCEDURES: RepairProcedure[] = [...HEADLIGHT_PROCEDURES, fog, side, rear, plate, upper]

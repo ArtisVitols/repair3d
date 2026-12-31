@@ -6,6 +6,7 @@ import { applyEquipment } from '../../engine/actions'
 import { useConfig } from '../../stores/config'
 import { FRONT_BRAKES, GEARBOXES, modelDifferences, REAR_BRAKES, type VehicleConfig } from '../../vehicles/audi/a4-b6'
 import { IconButton, Toggle } from './controls'
+import { HeadlightType } from './HeadlightType'
 
 const LIGHT: [LightingId, string][] = [['studio', 'Studio'], ['workshop', 'Bright workshop'], ['inspection', 'Dark inspection']]
 const QUALITY: [Quality, string][] = [['auto', 'Automatic'], ['high', 'High'], ['low', 'Low']]
@@ -29,6 +30,7 @@ export function SettingsPanel() {
         <p className="text-xs text-muted">{GEARBOXES[config.gearbox].note}</p>
         {pick('front', 'Front brakes', [['unknown', 'Not known'], ...Object.entries(FRONT_BRAKES).map(([k, d]) => [k, `${d.pr}: ${d.name}, ${d.caliper}`] as [VehicleConfig['front'], string])])}
         {pick('rear', 'Rear brakes', [['unknown', 'Not known'], ...Object.entries(REAR_BRAKES).map(([k, d]) => [k, `${d.pr}: ${d.name}, ${d.caliper}`] as [VehicleConfig['rear'], string])])}
+        <HeadlightType />
         <Toggle label="Sunroof" on={config.sunroof} onChange={(v) => set2({ sunroof: v })} />
         {modelDifferences(config).map((d) => <p key={d.text} className="border-l-2 border-warn pl-2.5 text-xs text-muted">{d.text}</p>)}
       </div>

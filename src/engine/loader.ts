@@ -4,7 +4,7 @@ import type { Object3D } from 'three'
 import { Mesh } from 'three'
 import type { ModuleId } from '../types'
 import { useApp } from '../stores/app'
-import { MODULES, NEW, REPLACEABLE, SPARES, vehicle } from '../vehicles/audi/a4-b6'
+import { addSpareHeadlights, MODULES, NEW, REPLACEABLE, SPARES, vehicle } from '../vehicles/audi/a4-b6'
 import { detail } from './assembly/detail'
 import { indexMeshes } from './assembly/visibility'
 import { getMaterial } from './materials/library'
@@ -37,6 +37,7 @@ export function loadModule(id: ModuleId): Promise<void> {
       const scene = await load(m.url)
       for (const t of [...scene.children]) if (t.name.startsWith('tool_')) { t.removeFromParent(); toolModels.set(t.name, t) }
       rig.add(scene)
+      if (id === 'xenon') addSpareHeadlights(rig, true)
       for (const r of m.replaceable) { rig.duplicate(r, NEW, false); await breathe() }
       rig.sort()
       for (const [k, n] of rig.nodes) if (!before.has(k)) { moduleOfNode.set(k, id); for (const s of (n.object.userData.supersedes as string[] | undefined) ?? []) supersededBy.set(s, id) }
@@ -59,7 +60,7 @@ export function loadVehicle(): Promise<void> {
     try {
       const a = vehicle.assets
       const [ext, door, int] = [load(a.exterior), load(a.doorDetail), load(a.interior)]
-      rig.add(await ext); for (const id of REPLACEABLE) rig.duplicate(id, NEW, false); rig.sort(); set({ progress: 0.45 })
+      rig.add(await ext); addSpareHeadlights(rig, false); for (const id of REPLACEABLE) rig.duplicate(id, NEW, false); rig.sort(); set({ progress: 0.45 })
       rig.add(await door); rig.duplicate('door_fl__regulator', NEW); set({ progress: 0.7 })
       rig.add(await int); indexMeshes(); mark('exterior', 0.85); mark('door', 0.9); mark('interior', 1)
       rig.add(await load(a.engine)); for (const id of SPARES.engine) rig.duplicate(id, NEW, false); rig.sort(); indexMeshes(); mark('engine', 1)

@@ -2,7 +2,7 @@ import { Vector3 } from 'three'
 import type { ChannelId, Condition, RepairProcedure } from '../types'
 import { useApp } from '../stores/app'
 import { useRepair } from '../stores/repair'
-import { COMPONENTS, drives, FLEXIBLE, floorAt, NEW, GROUP_EXPLODE, OPEN_ANGLE, PROCEDURES, partInfo, plenumFluids, procedureFluids, SIMULATIONS, SYSTEM_EXPLODE } from '../vehicles/audi/a4-b6'
+import { COMPONENTS, drives, FLEXIBLE, floorAt, NEW, GROUP_EXPLODE, HINGE_PIVOT, OPEN_ANGLE, PROCEDURES, partInfo, plenumFluids, procedureFluids, SIMULATIONS, SYSTEM_EXPLODE } from '../vehicles/audi/a4-b6'
 import { Channels, restOf } from './animation/channels'
 import { followFloor } from './camera/ground'
 import { NO_FLUID, type FluidFrame, type Params, type Simulation } from './systems/types'
@@ -17,6 +17,7 @@ const HINGES: ConstructorParameters<typeof VehicleRig>[1] = {
   hood: { axis: 'z', angle: -rad(OPEN_ANGLE.hood) }, tailgate: { axis: 'z', angle: rad(OPEN_ANGLE.tailgate) },
   rear_seat_back_l: { axis: 'z', angle: rad(OPEN_ANGLE.seat) }, rear_seat_back_r: { axis: 'z', angle: rad(OPEN_ANGLE.seat) }, cargo_floor: { axis: 'z', angle: rad(OPEN_ANGLE.cargoFloor) },
 }
+for (const [id, h] of Object.entries(HINGE_PIVOT)) Object.assign(HINGES[id], h)
 const HINGE_CHANNEL: Record<string, ChannelId> = { door_fl: 'door_fl', door_fr: 'door_fr', door_rl: 'door_rl', door_rr: 'door_rr', hood: 'hood', tailgate: 'tailgate', rear_seat_back_l: 'seat_l', rear_seat_back_r: 'seat_r', cargo_floor: 'cargo_floor' }
 
 const LAYER_SHIFT: Record<string, [number, number, number]> = { door_fl_trim: [0, 0, -0.95], door_fl_electrics: [0, 0, -0.5], door_fl_shell: [0, 0, 0] }

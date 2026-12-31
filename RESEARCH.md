@@ -96,6 +96,14 @@ The two cars have other engines, wheels and trim, so equipment was not copied. T
 
 The detailed findings, with source and status for every value, are in [docs/research/engine.md](docs/research/engine.md), [brakes.md](docs/research/brakes.md), [suspension.md](docs/research/suspension.md), [steering.md](docs/research/steering.md) and [sunroof.md](docs/research/sunroof.md). The values used by the app are in `specifications/serviceSpecs.ts`, their sources in `serviceSources.ts`. Only entries backed by the workshop manual for the A4 Mk2 are marked "verified".
 
+## Headlight types and high-voltage work
+
+Halogen, xenon and bi-xenon headlights, their removal, bulbs, ballasts, range control and beam setting are covered in [docs/research/headlights.md](docs/research/headlights.md), with source and status for every value. The app shows no way to isolate or discharge the high-voltage circuit, because no confirmed Audi instruction for it was found. Work on it is shown for learning only.
+
+## Movements
+
+Which way a part leaves the car is only confirmed where a step is marked `VERIFIED`. All other ways were searched by the computer so that nothing is cut through. How that works is described in [docs/MECHANICS.md](docs/MECHANICS.md), what was corrected in [MECHANICAL_AUDIT.md](MECHANICAL_AUDIT.md).
+
 ## Materials
 
 | Property | Basis |

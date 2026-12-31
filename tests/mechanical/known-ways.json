@@ -1,0 +1,5 @@
+{
+  "door_fl__frame_assembly": "seat: door_fl__carrier_rear × door_fl__inner_shell @0.41 (replace-regulator, step 22)",
+  "rear_spring_l": "seat: rear_spring_l × rear_spring_top_l @0.04 (rear-spring, step 8)",
+  "rear_spring_r": "seat: rear_spring_r × rear_spring_top_r @0.04 (rear-spring-r, step 8)"
+}

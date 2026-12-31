@@ -1,3 +1,5 @@
+import EXTENSIONS from '../components/extensions.json'
+import FITS from '../components/fits.json'
 import type { RepairProcedure, RepairStep } from '../../../../types'
 import { PARTS, SPECS } from '../specifications/specs'
 import { CAM, d, doorCam, seq, warn } from './helpers'
@@ -33,7 +35,7 @@ const cables: RepairStep[] = [
 const before = [S.openDoor, ...S.trimOff, S.barrierOff, ...S.speakerOff, S.secureGlass, ...S.motorOff]
 const allTools = ['wedge', 'phillips', 'flat', 't25', 't30', 'torx_ratchet', 'hex_ratchet', 'support', 'torque']
 
-export const PROCEDURES: RepairProcedure[] = [
+const LIST: RepairProcedure[] = [
   { id: 'replace-regulator', title: 'Replace front left window regulator', summary: 'Complete job: trim, motor, window frame, glass and regulator, then refitting and initialisation.', kind: 'repair', difficulty: 'Advanced', verification: 'REFERENCE_BASED', notice: NOTICE, tools: allTools, replacementParts: [PARTS.regulator, PARTS.valeo], initial: {}, bay: 'frame', replaces: ['door_fl__regulator'], group: 'door',
     steps: [...S.prepare('You need a replacement regulator without motor, spare trim clips, water-resistant fabric tape and a padded stand. An assistant is required for the window frame.', allTools), ...before, ...S.frameOut, S.glassOff, S.regOff, S.inspectParts, S.regOn, S.glassOn, ...S.frameIn, S.motorOn, S.speakerOn, S.barrierOn, ...S.trimOn, S.initialise, S.functionTest] },
   { id: 'regulator-cables', title: 'Repair window regulator cables', summary: 'Explains cable routing, drum, pulleys, carriers and tension on the removed regulator.', kind: 'education', difficulty: 'Advanced', verification: 'ILLUSTRATIVE', notice: 'Educational demonstration. No verified rewinding instructions were found for this regulator, so this is not a repair procedure.', tools: ['hand'], replacementParts: [PARTS.cableKit], initial: VIEW, bay: 'frame', group: 'door', completed: [...before, ...S.frameOut, S.glassOff, S.regOff], steps: cables },
@@ -44,3 +46,16 @@ export const PROCEDURES: RepairProcedure[] = [
   { id: 'exchange-regulator', title: 'Replace regulator assembly (door already open)', summary: 'Starts with trim, speaker and motor removed; covers only frame, glass and regulator.', kind: 'repair', difficulty: 'Advanced', verification: 'REFERENCE_BASED', notice: NOTICE, tools: ['t25', 'torx_ratchet', 'hex_ratchet', 'torque'], replacementParts: [PARTS.regulator, PARTS.valeo], initial: VIEW, bay: 'frame', replaces: ['door_fl__regulator'], group: 'door', completed: before, steps: [...S.frameOut, S.glassOff, S.regOff, S.inspectParts, S.regOn, S.glassOn, ...S.frameIn, S.motorOn] },
   ...LIGHT_PROCEDURES, ...ENGINE_PROCEDURES, ...TURBO_PROCEDURES, ...BRAKE_PROCEDURES, ...HANDBRAKE_PROCEDURES, ...SUSPENSION_PROCEDURES, ...STEERING_PROCEDURES, ...WATER_PROCEDURES,
 ]
+
+/** Bolts that a ratchet cannot reach directly need an extension bar or a spanner: it joins the tool list of the step and of the job by itself. */
+const OWN = FITS as Record<string, { bar?: number }>, BAR = EXTENSIONS as Record<string, number>, SPANNERS: Record<string, string> = { ratchet_13: 'spanner_13', socket_13: 'spanner_13', ratchet_16: 'spanner_16', ratchet_18: 'spanner_18' }
+const withAids = (p: RepairProcedure): RepairProcedure => {
+  const steps = p.steps.map((s) => {
+    const more = new Set<string>()
+    for (const a of s.actions) if (a.type === 'UNSCREW' || a.type === 'SCREW_IN') for (const t of a.targets) { const x = OWN[`${a.tool}|${t}`]?.bar ?? BAR[t]; if (x > 0) more.add('extension'); else if (x === -3) more.add('hex_key'); else if (x === -4 || x === -5) more.add('ring_insert'); else if (x < 0 && a.tool && SPANNERS[a.tool]) more.add(SPANNERS[a.tool]) }
+    for (const t of s.tools) more.delete(t)
+    return more.size ? { ...s, tools: [...s.tools, ...more] } : s
+  })
+  return steps.some((s, i) => s !== p.steps[i]) ? { ...p, steps, tools: [...new Set([...p.tools, ...steps.flatMap((s) => s.tools)])] } : p
+}
+export const PROCEDURES: RepairProcedure[] = LIST.map(withAids)

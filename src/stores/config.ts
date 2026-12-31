@@ -1,9 +1,13 @@
 import { create } from 'zustand'
 import { DEFAULT_CONFIG, type VehicleConfig } from '../vehicles/audi/a4-b6/configuration'
+import { HEADLIGHT_TYPES } from '../vehicles/audi/a4-b6/headlight'
 
 const KEY = 'repair3d.vehicle'
 function stored(): VehicleConfig {
-  try { return { ...DEFAULT_CONFIG, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<VehicleConfig>) } } catch { return { ...DEFAULT_CONFIG } }
+  try {
+    const c = { ...DEFAULT_CONFIG, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<VehicleConfig>) }
+    return HEADLIGHT_TYPES.includes(c.headlight) ? c : { ...c, headlight: DEFAULT_CONFIG.headlight }
+  } catch { return { ...DEFAULT_CONFIG } }
 }
 /** Equipment of the car; kept in this browser. */
 export const useConfig = create<{ config: VehicleConfig; set: (p: Partial<VehicleConfig>) => void }>((set, get) => ({

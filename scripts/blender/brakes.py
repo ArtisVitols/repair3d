@@ -122,7 +122,7 @@ def front_spring():
     y = FO + FT + .0190; q = lambda r, z, d=0.: (FX + r, y + d, z); h = [q(.120, .0265, -.010), q(.120, .0265, -.001), q(.1225, .0305, .0012), q(.1330, .0480, .0004), q(.1395, .0640, -.0004), q(.1370, .0790, -.0030), q(.1260, .0845, -.0060), q(.1130, .0810, -.0060), q(.1050, .0640, -.0030), q(.1015, .0380, .0006)]
     pts = h + [q(.1005, 0, .0012)] + [(a, b, -c) for a, b, c in h[::-1]]; return tube('steel', [(a, b, WZ + c) for a, b, c in spline(pts, .003)], .0017, 9)
 def front_line():      # short rigid pipe from the hose bracket on the upright to the caliper
-    o, d = IN; e = F(.112, .628, .098); a = o + d * .012; return tube(ZN, spline([a, a + d * .018 + A([.004, -.004, -.004]), F(.128, .634, -.070), F(.158, .632, -.020), F(.150, .628, .060), e - A([0, 0, .008])], .006), .0024, 10) + hex_bolt(ZN, a + d * .004, -d, .011, .010, .0045, .008, 0) + hex_bolt(ZN, e - A([0, 0, .004]), (0, 0, 1), .011, .010, .0045, .004, 0)
+    o, d = IN; e = F(.112, .628, .098); a = o + d * .012; return tube(ZN, spline([a, a + d * .018 + A([.004, -.004, -.004]), F(.060, .640, -.092), F(.088, .629, -.106), F(.112, .6275, -.094), F(.1143, .627, -.068), F(.1143, .6265, 0), F(.1143, .627, .066), e - A([0, 0, .008])], .006), .0024, 10) + hex_bolt(ZN, a + d * .004, -d, .011, .010, .0045, .008, 0) + hex_bolt(ZN, e - A([0, 0, .004]), (0, 0, 1), .011, .010, .0045, .004, 0)
 HB_F = F(.112, .628, .098)
 def hose_bracket_front(): return extrude('galv', rounded([(-.014, -.012), (.014, -.012), (.014, .018), (-.014, .018)], .003, .004), .003, [circle2((0, 0), .0065, 16)], .0005, HB_F) + link_bar('galv', [HB_F + A([-.004, .010, .0015]), HB_F + A([-.028, .034, .004]), HB_F + A([-.034, .040, -.018])], .020, .003, h=.006, web=False, up=(0, 0, 1), scale=([0, 1], [1, 1])) + hex_bolt(ZN, HB_F + A([-.036, .036, -.012]), (0, 1, 0), .010, .006, .003, .012)
 def flex_hose(a, da, b, db, mids, r=.0052):
@@ -156,14 +156,14 @@ def rear_caliper():
     bridge = farc(O_, .1262, .1368, hw, .676, yo + .0125, .0030); shoulder = fpoly([(.676, .106), (.709, .106), (.709, .1355), (.694, .1345), (.676, .122)], -.032, .032, .003, .003, (1, 0, 2))
     plate = fpoly([(.0740, .0130), (.0750, .0290), (.0900, .0395), (.1290, .0420), (.1290, -.0420), (.0900, -.0395), (.0750, -.0290), (.0740, -.0130)], yo, yo + .0125, .005, .0025)
     ear = join(.007, fcaps((RC + .004, .672, .018), (RPR - .002, .6680, RPV - .006), .0115, .0085, ((0, 1, 0), .62)), frod((RPR, .6632, RPV), (RPR, .6722, RPV), .0122, r=.0012)); ribs = [fcaps((.1372 * math.cos(a), .702, .1372 * math.sin(a)), (.1372 * math.cos(a), .772, .1372 * math.sin(a)), .0024, .0028) for a in (-.262, 0, .262)]
-    bleed = frod((RC + .010, .664, .009), (RC + .031, .664, .028), .0092, .0074, .001); inlet = frod((RC + .004, .664, -.012), (RC + .017, .664, -.033), .0096, .0082, .001)
+    bleed = frod((RC + .010, .664, .009), (RC + .031, .664, .028), .0092, .0074, .001); inlet = frod((RC + .008, .664, -.0044), (RC + .0370, .664, -.0167), .0100, .0084, .001)
     arm = join(.005, fcaps((RC - .002, .6430, .008), (RC - .002, .6400, .050), .0085, .0060, ((0, 1, 0), .50)), fcaps((RC - .002, .6400, .050), (RC + .0003, .6400, .0800), .0060, .0084, ((0, 1, 0), .50)), fcaps((RC - .002, .650, .016), (RC - .001, .643, .064), .0030, .0020)); stop = fbox((RC + .021, .633, -.012), (.004, .009, .005), .0015)
     body = join(.005, join(.010, twin(cylinder, 0), bridge, shoulder), twin(ear, 0), bleed, inlet, arm, stop); body = join(.0035, body, join(.004, plate, bridge), *ribs)
     slot = lambda s: fpoly([(.7140, s * .0085), (.7600, s * .0085), (.7600, s * .0265), (.7140, s * .0255)], .10, .20, .003, .0005, (1, 2, 0)); inner = fpoly([(back - .0012, .05), (yo, .05), (yo, .1258), (back + .008, .1250), (back - .0012, .118)], -.2, .2, .0025, .0005, (1, 0, 2))
     f = cut(body, .0014, inner, slot(1), slot(-1), frod((RC, y0 + .0105, 0), (RC, back + .03, 0), RB_ + .0040, r=.0004), frod((RC, .62, 0), (RC, .68, 0), .0070, r=.0004), fpoly([(.060, -.0105), (.0900, -.0105), (.0950, -.0060), (.0950, .0060), (.0900, .0105), (.060, .0105)], yo - .01, yo + .03, .004, .0005), *[frod((RPR, .65, s * RPV), (RPR, .69, s * RPV), .0053, r=.0003) for s in (-1, 1)])
     p = casting(CA, f, (.062, .624, -.076), (.146, .784, .096), 17000).move(RX, 0, WZ) + liner(o, y0, back, RB_, RB_ + .0042, .0028, y0 + .0422, y0 + .0120) + ring('copper', o + Y_ * .6330, Y_, .0072, .0054, .0060, 24, .0004)
     return p + ring('galv', R(RC + .0005, .640, .083), CABD, .0095, .0056, .004, 20, .0005)       # abutment of the cable sheath
-CABD = unit([0.05, 0, 1.]); LEV = R(RC, .6235, 0); RBL = (R(RC + .031, .664, .028), unit([.74, 0, .67])); RBJ = (R(RC + .017, .664, -.033), unit([.41, 0, -.91]))
+CABD = unit([0.05, 0, 1.]); LEV = R(RC, .6235, 0); RBL = (R(RC + .031, .664, .028), unit([.74, 0, .67])); RBJ0 = R(RC + .026, .664, -.012); RBJ = (RBJ0 + unit([.92, 0, -.39]) * .012, unit([.92, 0, -.39]))      # hose port on a boss at the back, clear of the lug of the lower caliper bolt
 CE = R(.098, .640, .0683)
 def lever_part():
     """Parking brake lever on its shaft; the cable end hooks into the fork at the tip."""
@@ -173,7 +173,7 @@ def lever_spring():
     P = [LEV + A([.0125 * math.cos(a), .004 + .0045 * a / (2 * math.pi) * .8 - .001, .0125 * math.sin(a)]) for a in np.linspace(0, 2 * math.pi * 2.3, 60)]; return tube('steel', [P[0] + A([.006, 0, -.012])] + P + [P[-1] + A([-.004, 0, .022])], .0013, 8)
 def guide_rear(s): e = R(RPR, 0, s * RPV); return cyl('steel', e + Y_ * .6825, e + Y_ * .7180, .0050, 20, .0008) + loft('steel', [[tuple(e + A([.0068 * math.cos(q), y, .0068 * math.sin(q)])) for q in np.arange(6) * math.pi / 3] for y in (.6725, .6790)], angle=25)
 def guide_boot(s, bad=False): e = R(RPR, 0, s * RPV); return lathe(RB, [(.0055, .6790), (.0086, .6792), (.0098, .6806), (.0076, .6822), (.0098, .6838), (.0076, .6852), (.0098, .6868), (.0085, .6885), (.0060, .6885)], 26, e, Y_, angle=60, arc=2 * math.pi * (.7 if bad else 1))
-def caliper_bolt(s): e = R(RPR, 0, s * RPV); return hex_bolt(ZN, e + Y_ * .6625, Y_, .013, .007, .0040, .022, 1.5), e + Y_ * .6545
+def caliper_bolt(s): e = R(RPR, 0, s * RPV); return hex_bolt(ZN, e + Y_ * .6625, Y_, .013, .007, .0040, .022, 1.5, collar=.0045), e + Y_ * .6500
 def cable_clip(): c = R(RC + .0005, .640, .083); return box('steel', c + CABD * .0035, (.024, .018, .0012), .0004, 1, R=frame_to(CABD)) + box('steel', c + CABD * .0035 + A([.013, 0, 0]), (.003, .016, .006), .0004, 1, R=frame_to(CABD))
 def banjo():
     o, d = RBJ; return hex_bolt(ZN, o + d * .0135, -d, .014, .007, .0050, .022, 1.35), [ring('copper', o + d * h, d, .0078, .0052, .0012, 24, .0002) for h in (.0008, .0126)], ring(ZN, o + d * .0067, d, .0085, .0053, .0100, 24, .0008)
@@ -197,9 +197,10 @@ def corner_front(C):
     for i, s in enumerate((1, -1)):
         e = F(PR, 0, s * PV * 1.13); d[f'guide_pin_{i + 1}'] = (pin_front(s), e + Y_ * .6425, dict(ax=(0, -1, 0), fastener=True)); d[f'pin_cap_{i + 1}'] = (pin_cap(s), e + Y_ * .6365, dict(ax=(0, -1, 0))); d[f'pin_boot_{i + 1}'] = (bush_front(s), e + Y_ * .67, dict(ax=(0, -1, 0))); d[f'pin_boot_{i + 1}@damaged'] = (bush_front(s, True), e + Y_ * .67, {})
     d['spring'] = (front_spring(), F(.112, FO + FT + .018, 0), dict(ax=(0, 1, 0)))
-    o_, dd = BL; d['bleed_screw'] = (bleeder(o_, dd), o_ + dd * .011, dict(ax=dd, fastener=True)); d['bleed_cap'] = (bleed_cap(o_, dd), o_ + dd * .028, dict(ax=dd)); d['line'] = (front_line(), IN[0], dict(path=flow(spline([HB_F, F(.150, .628, .060), F(.158, .632, -.020), F(.128, .634, -.070), IN[0], cc + Y_ * .655], .01))))
-    d['hose_bracket'] = (hose_bracket_front(), HB_F, {}); body = A([FX + .085, .575, .478]); h, path = flex_hose(body, (0, 0, -1), HB_F + A([0, 0, .006]), (0, 0, 1), [(FX + .115, .598, .428), (FX + .130, .618, .455)]); d['hose'] = (h, body, dict(flex=dict(a='body', b='@hose_bracket', path=[gl(q) for q in resample(path, .012)]), path=flow(path)))
-    d['abs_sensor'] = (abs_sensor(F(-.047, .674, .026), (-.36, -.86, .18), [F(-.070, .620, .060), F(-.040, .610, .130), F(.03, .592, .190), F(.080, .565, .175)]), F(-.044, .690, .024), {}); d['wear_sensor'] = (wear_sensor(), F(.128, FI - .013, .030), {})
+    o_, dd = BL; d['bleed_screw'] = (bleeder(o_, dd), o_ + dd * .011, dict(ax=dd, fastener=True)); d['bleed_cap'] = (bleed_cap(o_, dd), o_ + dd * .028, dict(ax=dd)); d['line'] = (front_line(), IN[0], dict(path=flow(spline([HB_F, F(.1143, .627, .066), F(.1143, .6265, 0), F(.1143, .627, -.068), F(.112, .6275, -.094), F(.088, .629, -.106), IN[0], cc + Y_ * .655], .01))))
+    d['hose_bracket'] = (hose_bracket_front(), HB_F, {}); body = A([FX + .074, .506, .470]); h, path = flex_hose(body, (0, 0, -1), HB_F + A([0, 0, .006]), (0, 0, 1), [(FX + .076, .516, .412), (FX + .092, .560, .384), (FX + .112, .604, .398), (FX + .113, .624, .440)])      # below and ahead of the tie rod at every lock
+    d['hose'] = (h, body, dict(flex=dict(a='body', b='@hose_bracket', path=[gl(q) for q in resample(path, .012)]), path=flow(path)))
+    d['abs_sensor'] = (abs_sensor(F(-.047, .674, .026), (-.36, -.86, .18), [F(-.070, .620, .060), F(-.040, .610, .130), F(.022, .612, .178)]), F(-.044, .690, .024), {}); d['wear_sensor'] = (wear_sensor(), F(.128, FI - .013, .030), {})
     return d
 def corner_rear(C):
     d = {}; o = A([RX, FM, WZ]); mv = lambda p: p.move(*o); cc = R(RC, 0, 0); back = RI_ - RT
@@ -207,7 +208,7 @@ def corner_rear(C):
     for st in ('worn', 'damaged', 'failed'): d['disc@' + st] = (mv(disc(**RD, state=st)), o, {})
     d['disc_screw'] = (screw(ZN, o + SCREW + Y_ * HAT, -Y_, .014, .0030, .0068, .003, 'torx'), o + SCREW + Y_ * HAT, dict(ax=(0, 1, 0), fastener=True))
     d['carrier'] = (C['rk'], R(.092, .707, 0), {})
-    for i, s in enumerate((1, -1)): b = R(.092, .6755, s * .054); d[f'carrier_bolt_{i + 1}'] = (allen_bolt(ZN, b, Y_, .0085, .010, .0050, .050 if s > 0 else .060) + Part(), b - Y_ * .010, dict(ax=(0, -1, 0), fastener=True))
+    for i, s in enumerate((1, -1)): b = R(.092, .6705, s * .054); d[f'carrier_bolt_{i + 1}'] = (allen_bolt(ZN, b, Y_, .0085, .010, .0050, .055 if s > 0 else .065) + cyl(ZN, b - Y_ * .0004, b + Y_ * .005, .0092, 24, .0004), b - Y_ * .010, dict(ax=(0, -1, 0), fastener=True))
     d['caliper'] = (C['rc'], cc + Y_ * .68, {}); d['piston'] = (piston(cc, back - .0560, back, RB_ - .0001, True), cc + Y_ * (back - .02), dict(ax=(0, 1, 0))); d['piston_seal'] = (seal(cc, .6902, RB_), cc + Y_ * .69, dict(ax=(0, 1, 0))); d['piston_boot'] = (dust_boot(cc, back - .0105, back - .0020, RB_), cc + Y_ * (back - .006), dict(ax=(0, 1, 0))); d['piston_boot@damaged'] = (dust_boot(cc, back - .0105, back - .0020, RB_, True), cc + Y_ * (back - .006), {})
     d['spindle'] = (thread('steel', cc + Y_ * .652, Y_, .0055, .040) + cyl('steel', cc + Y_ * .640, cc + Y_ * .652, .0055, 18), cc + Y_ * .652, {})
     P = dict(w=.088, h=.040, t=RT, back=.0052, rad=RRD, ears=.008, clip=True)
@@ -216,7 +217,7 @@ def corner_rear(C):
     for i, s in enumerate((1, -1)):
         e = R(RPR, 0, s * RPV); d[f'guide_pin_{i + 1}'] = (guide_rear(s), e + Y_ * .690, dict(ax=(0, -1, 0))); d[f'pin_boot_{i + 1}'] = (guide_boot(s), e + Y_ * .684, dict(ax=(0, -1, 0))); d[f'pin_boot_{i + 1}@damaged'] = (guide_boot(s, True), e + Y_ * .684, {}); b, t = caliper_bolt(s); d[f'caliper_bolt_{i + 1}'] = (b, t, dict(ax=(0, -1, 0), fastener=True))
     o_, dd = RBL; d['bleed_screw'] = (bleeder(o_, dd), o_ + dd * .011, dict(ax=dd, fastener=True)); d['bleed_cap'] = (bleed_cap(o_, dd), o_ + dd * .028, dict(ax=dd))
-    b, w, eye = banjo(); o_, dd = RBJ; d['banjo_bolt'] = (b, o_ + dd * .020, dict(ax=dd, fastener=True)); d['banjo_washer_1'] = (w[0], o_, dict(ax=dd)); d['banjo_washer_2'] = (w[1], o_ + dd * .0126, dict(ax=dd)); body = A([RX - .17, .534, .360]); e = o_ + dd * .0067; h, path = flex_hose(body, (0, 1, 0), e + A([.006, -.008, -.004]), (.3, -.9, -.2), [R(-.10, .568, .020), R(.02, .585, -.075), R(.09, .60, -.072)])
+    b, w, eye = banjo(); o_, dd = RBJ; d['banjo_bolt'] = (b, o_ + dd * .020, dict(ax=dd, fastener=True)); d['banjo_washer_1'] = (w[0], o_, dict(ax=dd)); d['banjo_washer_2'] = (w[1], o_ + dd * .0126, dict(ax=dd)); body = A([RX + .150, .500, .477]); e = o_ + dd * .0067; h, path = flex_hose(body, (0, 0, -1), e + A([0, -.0095, 0]), (0, -1, 0), [R(.155, .505, .075), R(.170, .528, -.015), R(.176, .562, -.058), R(.171, .600, -.058), R(.155, .630, -.034)])
     d['hose'] = (h + eye, body, dict(flex=dict(a='body', b='@caliper', path=[gl(q) for q in resample(path, .012)]), path=flow(list(path) + [o_, cc + Y_ * .665])))
     d['lever'] = (lever_part(), LEV, {}); d['lever_spring'] = (lever_spring(), LEV, {}); d['cable_clip'] = (cable_clip(), R(RC, .640, .083), dict(ax=(1, 0, 0)))
     d['abs_sensor'] = (abs_sensor(R(-.044, .678, .030), (-.42, -.82, .2), [R(-.075, .620, .060), R(-.13, .54, .06), R(-.18, .48, .05)]) + hex_bolt(ZN, R(-.060, .664, .034), (.42, .82, -.2), .010, .005, .003, .012), R(-.044, .690, .030), {}); return d

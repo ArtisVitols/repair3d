@@ -2,7 +2,7 @@
 
 Interactive 3D repair guide for one car: **Audi A4 Avant B6, platform 8E5, 2004, 1.9 TDI 96 kW**. Everything runs locally in the browser. No account, API key or backend is needed.
 
-Detailed assemblies: front left door with window regulator, all four brakes, handbrake, power steering, engine bay with filters and belt drive, sunroof and water drains. Every part can be selected, exploded, isolated and animated. The car can be raised on a two-post lift.
+Detailed assemblies: headlights in three builds (halogen, xenon, bi-xenon), front left door with window regulator, all four brakes, handbrake, power steering, engine bay with filters and belt drive, sunroof and water drains. Every part can be selected, exploded, isolated and animated. The car can be raised on a two-post lift.
 
 > **Prototype.** This is not Audi service information. Every step and value carries a status (verified, reference-based, illustrative, not verified). Read [Check on the real car](#check-on-the-real-car) before using any of it on a vehicle.
 
@@ -23,6 +23,9 @@ npm run dev        # http://localhost:5173
 | `npm run preview` | Serve the production build |
 | `npm run test` | Unit tests |
 | `npx playwright install chromium`, then `npm run build && npm run test:e2e` | Browser tests; screenshots go to `test-results/screens/` |
+| `npm run test:mechanical` | Plays every job and checks parts, bolts and tools for collisions. Writes `reports/mechanical/report.json` |
+| `npm run test:visual` | Contact sheets of the most difficult movements, for looking at |
+| `npm run audit:vehicle` | Repair rules and the full mechanical check |
 | `npm run assets` | Rebuild models, baked shading and surface textures. Needs Blender 5 and Python with NumPy and Pillow. The finished models are included, so this is optional. |
 
 ## Using it
@@ -32,9 +35,12 @@ npm run dev        # http://localhost:5173
 - **Window regulator:** *Show mechanism* in the right panel.
 - **Repairs:** pick a job in the left panel or search by part, symptom or part number. Steps can be played, scrubbed, repeated and jumped to in any order. *Check my work* lists everything that is still open.
 - **Demonstrations** ("How brakes work", "How power steering works", …): move pedal, steering wheel or handbrake, choose a fault, open the parts.
+- **Headlight type:** halogen, xenon or bi-xenon, chosen in the lights group or in the settings. Both sides change together, the job list follows, and the choice is kept.
 - **Diagnose:** from a symptom to possible causes. It never states a diagnosis.
 - **Service book:** entries and intervals, stored only in this browser, with export and import.
 - **Settings → vehicle:** engine code, drive, gearbox, brake PR codes, sunroof. Brake values follow the PR code.
+- **Return to recommended view:** appears when you move the camera during a step.
+- **Checking the mechanics:** open `/#mechanical-debug`. It shows axes, paths, tools and collisions of every step. See [docs/MECHANICS.md](docs/MECHANICS.md).
 - **Direct link to a step:** `http://localhost:5173/#replace-regulator/17`
 
 Keyboard: `1`–`7` views (front 3/4, front, left, rear, right, top, driver), arrow keys orbit (in a repair: previous / next step), `+` `-` zoom, `Space` play or pause, `R` reset (outside a repair), `Esc` clear selection or leave the repair.
@@ -59,7 +65,7 @@ Keyboard: `1`–`7` views (front 3/4, front, left, rear, right, top, driver), ar
 | Sunroof | Drain inspection and cleaning |
 | Water drainage | Plenum chamber, drains, filter housing seal, water ingress, wet carpets |
 
-15 demonstrations: oil circulation, dipstick, turbocharger, three filters, filter comparison, brakes, measuring discs and pads, handbrake, rear axle, power steering, belt drive, sunroof drains, plenum chamber.
+17 demonstrations: headlight operation (three types side by side), reflector wear, oil circulation, dipstick, turbocharger, three filters, filter comparison, brakes, measuring discs and pads, handbrake, rear axle, power steering, belt drive, sunroof drains, plenum chamber.
 
 ### Front left door
 
@@ -73,22 +79,33 @@ Keyboard: `1`–`7` views (front 3/4, front, left, rear, right, top, driver), ar
 | Replace regulator assembly (door already open) | 14 | Workshop manual |
 | Repair window regulator cables | 8 | **Demonstration only.** No verified rewinding instructions were found |
 
-### Light bulbs
+### Headlights
+
+Every job exists for the left and the right side and for each headlight type that it fits. High-voltage work on xenon headlights is shown for understanding only.
+
+| Procedure | Types | Steps | Basis |
+| --- | --- | --- | --- |
+| Remove and refit the headlight | all | 13 | Workshop manual |
+| Replace the complete headlight | all | 13 | Workshop manual |
+| Change the bulbs | all | 20 to 21 | Workshop manual |
+| Inspect the headlight (connector, vents, levelling, projector, reflector) | all | 20 | Workshop manual and secondary sources |
+| Inspect and replace the ballast | xenon, bi-xenon | 15 to 17 | **Teaching model.** Workshop manual |
+| Identify the parts | xenon, bi-xenon | 19 | Workshop manual |
+| Headlight aim, overview | all | 4 | Principle only. The setting values are not available |
+
+### Other light bulbs
 
 | Procedure | Steps | Basis |
 | --- | --- | --- |
-| Change headlight bulbs, left / right (dipped, main, side light, turn signal) | 18 each | Workshop manual, halogen headlights up to 10.2004 |
 | Change front fog light bulbs | 9 | Workshop manual; bulb type from a bulb list |
 | Change side turn signal bulbs | 7 | Workshop manual for the lamp; the bulb change itself is illustrative |
 | Change rear light bulbs (brake/tail, turn, reversing, rear fog) | 15 | Workshop manual, Avant |
 | Change number plate bulbs | 4 | Workshop manual |
 | Replace the upper brake light | 5 | Workshop manual, Avant. LED unit without single bulbs |
 
-Xenon headlights are not covered.
-
 ## Known issues
 
-Some values and positions are not confirmed for this car. Before working on a vehicle, go through the checklist in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). It also lists what is simplified or missing.
+Some values and positions are not confirmed for this car. Before working on a vehicle, go through the checklist in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). It also lists what is simplified or missing. How the movements were checked, and what is still wrong with them, is in [MECHANICAL_AUDIT.md](MECHANICAL_AUDIT.md).
 
 ## Structure
 

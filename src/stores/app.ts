@@ -18,6 +18,8 @@ interface AppState {
   error: string | null
   /** Short message in the viewport. */
   notice: string | null
+  /** The user has turned the camera away from the view the step recommends. */
+  viewMoved: boolean
   mode: 'explore' | 'repair'
   page: Page
   /** Running demonstration; `values` is a copy of the live numbers for the panel. */
@@ -55,7 +57,7 @@ export const initialLayers: AppState['layers'] = { exterior: true, interior: tru
 export const useApp = create<AppState>((set) => ({
   loaded: { exterior: false, interior: false, engine: false, door: false, tools: false },
   modules: {}, shown: [], page: 'car', sim: { id: null, values: {}, scenario: null, slow: false, playing: true }, conditions: {},
-  progress: 0, error: null, notice: null, mode: 'explore', selected: null, hovered: null, inspection: 'normal', explodeScope: 'door', hidden: {}, isolated: null, opacity: {}, layers: { ...initialLayers }, removedParts: {},
+  progress: 0, error: null, notice: null, viewMoved: false, mode: 'explore', selected: null, hovered: null, inspection: 'normal', explodeScope: 'door', hidden: {}, isolated: null, opacity: {}, layers: { ...initialLayers }, removedParts: {},
   section: { axis: 'z', position: 0.5, flip: false }, lighting: 'studio', lamp: false, paint: 'silver', quality: 'auto', stats: false, targets: {},
   mechanism: { open: false, playing: false, slow: false, direction: 1, routing: false, broken: false, effort: 0 },
   camera: { nonce: 0 }, leftOpen: wide, rightOpen: wide, settingsOpen: false,

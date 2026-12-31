@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { VehicleRig, type RigPose } from '../../src/engine/assembly/rig'
 import { carriagePoint } from '../../src/engine/assembly/kinematics'
 import { explodeOffsets } from '../../src/engine/runtime'
-import { COMPONENTS, NEW, partInfo, FLEXIBLE, MODULES, PROCEDURES, REMOVAL, REPLACEABLE, SPARES } from '../../src/vehicles/audi/a4-b6'
+import { addSpareHeadlights, COMPONENTS, NEW, partInfo, FLEXIBLE, MODULES, PROCEDURES, REMOVAL, REPLACEABLE, SPARES } from '../../src/vehicles/audi/a4-b6'
 import { evaluate, stepDuration } from '../../src/engine/animation/timeline'
 
 vi.stubGlobal('window', { innerWidth: 1440 })
@@ -20,8 +20,8 @@ let rig: VehicleRig
 beforeAll(() => {
   rig = new VehicleRig(partInfo, { door_fl: { axis: 'y', angle: -1.2 } })
   for (const [id, f] of Object.entries(FLEXIBLE)) rig.flexible.set(id, f)
-  rig.add(scene('exterior')); for (const id of REPLACEABLE) rig.duplicate(id, NEW); rig.add(scene('door')); rig.duplicate('door_fl__regulator', NEW); rig.add(scene('interior')); rig.add(scene('engine')); for (const id of SPARES.engine) rig.duplicate(id, NEW)
-  for (const [id, m] of Object.entries(MODULES)) { rig.add(scene(id)); for (const r of m.replaceable) rig.duplicate(r, NEW, false); rig.sort() }
+  rig.add(scene('exterior')); addSpareHeadlights(rig, false); for (const id of REPLACEABLE) rig.duplicate(id, NEW); rig.add(scene('door')); rig.duplicate('door_fl__regulator', NEW); rig.add(scene('interior')); rig.add(scene('engine')); for (const id of SPARES.engine) rig.duplicate(id, NEW)
+  for (const [id, m] of Object.entries(MODULES)) { rig.add(scene(id)); if (id === 'xenon') addSpareHeadlights(rig, true); for (const r of m.replaceable) rig.duplicate(r, NEW, false); rig.sort() }
 })
 const snapshot = () => [...rig.nodes.values()].map((n) => [...n.object.matrixWorld.elements])
 const world = (id: string) => new Vector3().setFromMatrixPosition(rig.nodes.get(id)!.object.matrixWorld)
@@ -37,7 +37,7 @@ describe('assembly', () => {
     for (const p of PROCEDURES) for (let i = 0; i < p.steps.length; i++) for (const t of [0.7, stepDuration(p.steps[i])]) { const s = evaluate(p, i, t); rig.apply({ ...rest(), removed: s.removed, frozen: s.frozen, window: s.channels.window_fl ?? 0, hinges: { door_fl: s.channels.door_fl ?? 0 } }) }
     for (let i = 0; i <= 50; i++) rig.apply({ ...rest(), window: i / 50, explode: explodeOffsets(i / 50, 0, false) })
     rig.apply(rest()); expect(snapshot()).toEqual(before)
-  })
+  }, 180_000)      // more than 3,600 states
   it('opens the front left door outwards', () => {
     rig.apply(rest()); const a = world('door_fl__lock').z
     rig.apply({ ...rest(), hinges: { door_fl: 1 } }); expect(world('door_fl__lock').z).toBeGreaterThan(a + 0.5)

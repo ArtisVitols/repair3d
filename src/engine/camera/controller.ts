@@ -9,7 +9,14 @@ import { floorNow, setGroundView } from './ground'
 let controls: CameraControlsImpl | null = null
 let camera: PerspectiveCamera | null = null
 let fovTarget = 32
-export function bindCamera(c: CameraControlsImpl | null, cam: PerspectiveCamera | null) { controls = c; camera = cam }
+let recommended: CameraPreset | null = null, away: (moved: boolean) => void = () => {}
+/** Tells the interface when the view has left the one the step recommends. */
+export const onViewMoved = (f: (moved: boolean) => void) => { away = f }
+const left = () => { if (recommended) away(true) }
+export function bindCamera(c: CameraControlsImpl | null, cam: PerspectiveCamera | null) { controls?.removeEventListener('controlstart', left); controls = c; camera = cam; c?.addEventListener('controlstart', left) }
+/** The view of a repair step or demonstration. It stays the one to return to until the next `recommend`. */
+export function recommend(preset: CameraPreset | null, animate = true) { recommended = preset; away(false); if (preset) goTo(preset, animate) }
+export const returnToView = () => { if (recommended) recommend(recommended) }
 export const presetById = (id: string) => CAMERAS.find((c) => c.id === id)!
 
 const p = new Vector3(), t = new Vector3()
@@ -42,7 +49,7 @@ export function boundsOf(ids: string[]): Sphere | null {
 /** Keep the viewing direction and move until the parts fill the view. */
 export function focusOn(ids: string[], animate = true, margin = 1.35) {
   const s = boundsOf(ids)
-  setGroundView(null)
+  setGroundView(null); left()
   if (!s || !controls || !camera) return
   const half = Math.min((camera.fov * Math.PI) / 360, Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect))
   const dist = Math.max(0.28, (Math.max(s.radius, 0.05) * margin) / Math.sin(half))
@@ -57,8 +64,8 @@ export function updateLens(dt: number) {
   camera.updateProjectionMatrix()
   return true
 }
-export const rotateBy = (az: number, pol: number) => { void controls?.rotate(az, pol, true); invalidate() }
-export const zoomBy = (f: number) => { if (controls) void controls.dollyTo(controls.distance * f, true); invalidate() }
+export const rotateBy = (az: number, pol: number) => { left(); void controls?.rotate(az, pol, true); invalidate() }
+export const zoomBy = (f: number) => { left(); if (controls) void controls.dollyTo(controls.distance * f, true); invalidate() }
 
 /** Current camera position, rounded to centimetres; used by the browser tests. */
 export const pose = () => camera?.position.toArray().map((n) => Math.round(n * 100) / 100) ?? []

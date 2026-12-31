@@ -41,6 +41,13 @@ test('a job with open points is refused, the list leads to the missing step', as
   await p.getByLabel('Check my work').click(); const report = p.getByTestId('report'); await expect(report).toContainText('Pump the brake pedal'); await shot(app, 'service-report')
   await report.getByRole('button').first().click(); await expect(p.getByTestId('step-title')).not.toHaveText('Check before the first drive')
 })
+test('a job on the ground brings the car down from the lift of the job before', async ({ app }) => {
+  test.setTimeout(90_000)
+  const open = (job: string, id: string) => app.evaluate(async ([j, s]) => { const r = window.__repair3d as any; await r.actions.startProcedure(j, r.procedures.find((x: any) => x.id === j).steps.findIndex((x: any) => x.id === s)) }, [job, id])
+  await open('handbrake-cables', 'out'); await expect.poll(() => channel(app, 'lift')).toBeGreaterThan(0.4)
+  await open('headlight-parts-xenon-l', 'projector'); await expect.poll(() => channel(app, 'lift'), { timeout: 15_000 }).toBe(0)
+  expect(await app.evaluate(() => (window.__repair3d as any).frame.floor)).toBeCloseTo(0)
+})
 test('the lift stops at every height and the camera can look at the underbody', async ({ app }) => {
   for (const [h, v] of [['inspection', 0.23], ['wheels', 0.5], ['under', 1], ['ground', 0]] as const) {
     await app.getByRole('button', { name: 'Vehicle', exact: true }).click(); await app.locator(`[data-lift="${h}"]`).click(); await app.keyboard.press('Escape'); await app.waitForTimeout(400); await settled(app)

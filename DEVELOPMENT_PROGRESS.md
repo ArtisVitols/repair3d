@@ -95,9 +95,23 @@ The new castings doubled the geometry, so drawing had to become cheaper.
 - Shading decides, not outline: with position alone, brake discs showed a star pattern and the bonnet warped reflections. Normals (weight 1.5) and baked shadows (weight 1) are part of the measure. Brake discs are left out because their grain follows the texture coordinates.
 - Same view with and without: 0.10 to 0.20 % of the pixels differ visibly. `tests/e2e/detail.spec.ts` checks this limit.
 
+### Cycle 5: mechanics and headlights. Done, open defects are listed
+
+Every movement of every job is now checked against the model. Causes, corrections and results per job are in [MECHANICAL_AUDIT.md](MECHANICAL_AUDIT.md); how the check and the planners work is in [docs/MECHANICS.md](docs/MECHANICS.md).
+
+- `src/engine/mechanics/`: axes, contact rules, tool fit, route search, dependency graph, audit of a whole job.
+- `components/routes.json`, `seats.json`, `handles.json`, `extensions.json`, `approach.json`: results of the planners. They are data, not code. Read a new way before keeping it: the planner finds ways that are free but not sensible.
+- Headlight type (halogen, xenon, bi-xenon) is a setting of the car and changes the parts, the job list and the demonstrations.
+- `/mechanical-debug` shows axes, collisions and ways. It is for development only and is not linked in the app.
+- `tests/mechanical/known-defects.json` and `known-ways.json` hold the contacts that are still open. A new contact, or a worse one, fails the test. An entry is a debt, not a permission.
+
 ## Last test run
 
-30 December 2026, final build: type check and production build without errors, 558 of 558 unit tests, 50 of 50 browser tests (Chromium). The browser tests go through every step of every service job listed in the library and every fault of every demonstration.
+31 December 2026, after cycle 5: type check and production build without errors, 686 of 686 unit tests, 797 of 797 mechanical tests, 59 of 59 browser tests (Chromium). "Passed" includes 62 contacts and 3 ways that are listed as open defects in [MECHANICAL_AUDIT.md](MECHANICAL_AUDIT.md). All 32 picture sheets were looked at. The speed was not measured again after this cycle.
+
+Next, if work goes on: tool access at the turbocharger's lower pipes, then a real service position for the front end (belt tensioner, pump pulley).
+
+Before cycle 5: type check and production build without errors, 558 of 558 unit tests, 50 of 50 browser tests (Chromium). The browser tests go through every step of every service job listed in the library and every fault of every demonstration.
 
 Correction: the browser tests used a fixed list of jobs. The eight jobs of cycles 1 and 3 were missing in it, so they were covered by unit tests and screenshots only. They are in the list now, and a test fails if a listed job is left out.
 

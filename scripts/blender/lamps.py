@@ -51,40 +51,8 @@ def plug(s, h, size=(.020, .014, .018), colours=('wire_red', 'wire_yellow'), tai
     return p
 
 # ---------------------------------------------------------------- headlight
-# order from the grille outwards: main beam reflector, dipped beam projector, turn signal (visible on photographs)
-FRONT_UNITS = dict(high=(.530, .656, .0475, .0400), low=(.6225, .660, .0440, .0400), turn=(.7060, .664, .0290, .0245)); SHELL = A([.079, -.022, 0])
-def front_seat(k): y, z, *_ = FRONT_UNITS[k]; return Seat(on_front(A([(y, z)]))[0] + A([.060, -.010, 0]), (1, -.10, 0))
-def shell_point(y, z): return on_front(A([(y, z)]))[0] + SHELL
-MOTOR, SOCKET = (.4560, .634), (.4600, .680); BOLTS = {1: (-2.030, .418), 5: (-1.846, .690), 2: (-2.000, .400), 4: (-1.905, .652)}
-def lug_z(k): x, y = BOLTS[k]; return min(.714, float(top(A([x]), A([y]))[0]) - .045) if k in (1, 5) else .578
-def headlight(F3):
-    lp = J(F3['lamp_top'], F3['lamp_top2'][1:], F3['lamp_out'][1:], F3['lamp_bot'][1:], F3['lamp_in'][1:]); p = panel('lens', lp, 'nose', h=.025, gap=.0025, depth=.012)
-    ch = Chart('nose'); q = offset2(ch.to2(lp), .004); a = ch.to3(q); n = len(q); ring_ = [(i, (i + 1) % n, n + (i + 1) % n) for i in range(n)] + [(i, n + (i + 1) % n, n + i) for i in range(n)]
-    holes = [ch.to2(on_front(circle2((y + .010, z), R - .001, 40))) for y, z, _, R in FRONT_UNITS.values()]
-    V, T = triangulate(q, holes, h=.03); P = ch.to3(V); p += raw('lamp_housing', P + A([.075, -.022, 0]), np.tile([-1., .4, 0], (len(P), 1)), T) + raw(BLK, P + SHELL, np.tile([1., -.3, 0], (len(P), 1)), T)
-    b = a + A([.075, -.022, 0]); c = a.mean(0); p += raw('lamp_housing', np.concatenate([a - normal(a) * .008, b]), np.concatenate([c - a, c - a]), ring_)
-    o = ch.to3(offset2(q, -.0015)); p += raw(BLK, np.concatenate([o - normal(o) * .012, o + SHELL + A([0, 0, 0])]), np.concatenate([o - c, o - c]), ring_)
-    for y in np.linspace(.44, .72, 7):      # ribs that stiffen the back
-        z0, z1 = .607, .700; r = A([shell_point(y, z) for z in np.linspace(z0, z1, 8)]); hit = [np.hypot(y - .010 - u[0], 0) < u[3] + .004 for u in FRONT_UNITS.values()]
-        if not any(hit): p += sweep(BLK, r, [(-.003, -.0012), (.004, -.0012), (.004, .0012), (-.003, .0012)], up=(1, 0, 0))
-    for k, (y, z, r, R) in FRONT_UNITS.items():
-        s = front_seat(k); p += s.fwd('reflector', [(.0062, 0), (r * .45, .006), (r * .80, .022), (r, .046)], 32) + s.turn('satin', [(r - .0010, -.0440), (r + .0008, -.0468), (r + .0048, -.0462), (r + .0062, -.0430), (r + .0072, -.0200), (r + .0080, .0060)], 48)
-        if k == 'low': p += ring('trim_black', s(-.012), -s.w, r * .82, r * .60, .022) + s.fwd('lens_ball', [(r * .62, .030), (r * .50, .041), (r * .28, .050), (0, .053)], 28)
-        if k == 'turn': p += s.turn(BLK, [(R + .002, -.012), (R + .002, .034), (R - .003, .034), (R - .003, .004), (.012, .004)], 36); continue
-        p += s.turn(BLK, [(R + .0025, -.018), (R + .0025, .080), (R + .005, .080), (R + .005, .086), (R, .086), (R, .019), (.0140, .019), (.0140, .006)], 44) + s.turn('void', [(.0140, .007), (.0062, .007)], 24)
-        p += s.box(BLK, .0225, 0, .0255, (.030, .006, .007), .0008) + s.box(BLK, .0225, 0, -.0265, (.012, .005, .007), .0008) + sum((s.box(BLK, .078, x * (R + .008), 0, (.010, .012, .006), .001) for x in (-1, 1)), Part())
-        if k == 'high': p += s.turn(BLK, [(.0098, .0192), (.0098, .0225), (.0078, .0225), (.0078, .010)], 24, SIDE[0], SIDE[1])
-    m = Seat(shell_point(*MOTOR), (1, -.10, 0)); p += m.turn(BLK, [(.0205, -.012), (.0205, .006), (.0165, .006), (.0165, -.006)], 32)
-    m = Seat(shell_point(*SOCKET), (1, -.10, 0)); p += m.box(BLK, .004, 0, 0, (.036, .020, .024), .002) + m.box('recess', .0163, 0, 0, (.031, .015, .0006), 0)
-    for k, (x, y) in BOLTS.items():      # slotted lugs: the bolts at 2 and 4 stay in the car
-        z = lug_z(k); p += sum((box(BLK, (x + .001, y + e * .0085, z - .0025), (.026, .008, .005), .0012) for e in (-1, 1)), Part()) + box(BLK, (x - .015, y, z - .0025), (.012, .025, .005), .0012) + box(BLK, (x - .024, y, z + (-.012 if k in (1, 5) else .012)), (.012, .020, .028), .002)
-    return p
 SIDE = (.0275, -.012)
 def spring(s): return s.wire('steel', [(.024, -.0125, .0255), (.0225, -.0125, .010), (.0225, -.0115, -.010), (.0255, -.006, -.0215), (.0285, 0, -.0265), (.0255, .006, -.0215), (.0225, .0115, -.010), (.0225, .0125, .010), (.024, .0125, .0255)], .0009) + sum((torus('steel', s(.0265, x, .0255), s.R[:, 0], .0024, .0008, 16, 6) for x in (-.0125, .0125)), Part())
-def cover(s, R):
-    p = s.turn(BLK, [(R + .001, .0785), (R + .0075, .0785), (R + .0085, .081), (R + .0085, .091), (R + .005, .095), (R * .62, .095), (R * .55, .0985), (0, .0985)], 44) + s.turn('rubber', [(R - .0005, .076), (R - .0005, .0795)], 44)
-    p += sum((s.box(BLK, .096, R * .78 * math.cos(t), R * .78 * math.sin(t), (.0035, .0035, .005), .0008) for t in np.linspace(0, 2 * math.pi, 12, endpoint=False)), Part()) + s.box(BLK, .102, 0, 0, (.026, .005, .009), .0015)
-    return p + s.wire('steel', [(.078, -(R + .0135)), (.090, -(R + .012)), (.1005, -(R - .004)), (.1035, -.012), (.1035, .012), (.1005, R - .004), (.090, R + .012), (.078, R + .0135)], .0012)
 def holder_turn(s):
     p = s.turn(GREY, [(.0205, .010), (.0205, .034), (.0255, .034), (.0255, .038), (.0135, .039), (.0125, .050), (0, .050)], 36) + s.turn('rubber', [(.0205, .031), (.0222, .032), (.0205, .0335)], 36) + s.box(GREY, .0445, 0, 0, (.044, .0065, .012), .0015) + s.turn('recess', [(.0085, .0095), (.0205, .0095)], 30)
     return p + s.wire('wire_yellow', [(.050, -.003), (.060, -.004, -.004), (.058, -.010, -.022), (.036, -.016, -.036)]) + s.wire('wire_red', [(.050, .003), (.061, .003, -.004), (.060, -.004, -.024), (.036, -.012, -.038)])
@@ -92,15 +60,6 @@ def holder_side(s):
     a, b = SIDE; p = s.turn(GREY, [(.0074, .013), (.0074, .0228), (.0096, .0228), (.0096, .0250), (.0060, .0256), (.0060, .034), (0, .034)], 24, a, b) + sum((s.box(GREY, .029, a + x, b, (.0022, .006, .012), .0005) for x in (-.0078, .0078)), Part())
     return p + s.wire('wire_blue', [(.034, a - .002, b), (.044, a - .003, b - .003), (.050, a - .008, b - .010), (.034, a - .012, b - .022)]) + s.wire('wire_loom', [(.034, a + .002, b), (.046, a + .001, b - .003), (.053, a - .005, b - .012), (.034, a - .010, b - .024)], .0010)
 def range_motor(m): return m.turn(BLK, [(.0160, -.004), (.0195, -.001), (.0195, .024), (.0170, .027), (0, .027)], 32) + m.turn('rubber', [(.0160, -.003), (.0176, -.002), (.0160, -.0005)], 30) + m.box(GREY, .012, 0, -.021, (.018, .014, .016), .0015) + m.box(BLK, .028, .004, .002, (.020, .010, .005), .001)
-def support():
-    """Lower rail and posts that carry the headlight, with the captive ends of the bolts."""
-    Y = np.linspace(.375, .700, 24); P = np.stack([B_front(Y) + .135, Y, np.full(24, .563)], 1); p = sweep(BLK, P, [(-.006, -.030), (.006, -.030), (.006, .030), (-.006, .030)], up=(0, 0, 1), angle=30)
-    for k, (x, y) in BOLTS.items():
-        z = lug_z(k); lo = .570; p += box('steel_zinc', (x, y, z - .0075), (.018, .016, .004), .001)
-        if k in (1, 5): p += box(BLK, (x + .021, y, (z + lo) / 2 - .006), (.010, .020, z - lo + .006), .002) + box(BLK, (x + .010, y, z - .0115), (.032, .020, .005), .001)
-    return p
-def B_front(y): return on_front(np.stack([y, np.full(len(y), .597)], 1))[:, 0]
-def connector_headlight(s): p = s.box(BLK, .029, 0, 0, (.033, .017, .026), .002) + s.box(BLK, .032, 0, .011, (.014, .006, .018), .001) + s.box('rubber', .044, 0, 0, (.026, .011, .006), .0015); return p + tube('wire_loom', spline([s(.046), s(.062, 0, .002), s(.075, -.010, .012), A([-1.93, .50, .69])], .006), .0055, 9)
 def bay_cover():
     o = resample(rounded([(-1.955, .365), (-1.930, .545), (-1.865, .640), (-1.752, .640), (-1.752, .365)], .02, .015), .02); q, t = triangulate(o, h=.03); z = lambda q: top(q[:, 0], q[:, 1]) - .052 - .0; n = len(o); a = np.c_[o, z(o)]; p = Part()
     for d, s in ((0, 1.), (-.003, -1.)): p += raw('plastic_dark', np.c_[q, z(q) + d], np.tile([0, 0, s], (len(q), 1)), t)
@@ -194,15 +153,14 @@ def plate_light(y):
     for e in (-1, 1): p += box('copper', c + A([0, .008 + e * .0168, .0085]), (.007, .0008, .011), 0)
     return p + extrude(BLK, circle2((0, 0), .0085, 24), .003, [circle2((0, 0), .0030, 14)], o=c + A([0, -.026, -.0032]))
 def plate_bulb(y): c = plate_seat(y) + A([0, .008, .0095]); return bulb_festoon(c, (0, 1, 0)), c
-def plate_bolt(y): o = plate_seat(y) + A([0, -.026, -.0034]); return screw('steel', o, (0, 0, 1), .014, .0021, .0046, .0022, 'phillips'), o
-def plate_recess(): return sum((box('recess', plate_seat(y) + A([0, 0, .0002]), (.018, .058, .0006)) for y in (-.105, .105)), Part())
+def plate_bolt(y): o = plate_seat(y) + A([0, -.026, -.0034]); return screw('steel', o, (-.4226, 0, .9063), .014, .0021, .0046, .0022, 'phillips'), o
+def plate_opening(y): c, m = plate_seat(y), 1 if y > 0 else -1; q = c + A([0, .008 * m, 0]); return q - A([.0100, .0215, .012]), q + A([.0100, .0215, .030])
 def brake_seat(): P = on_rear(A([(0, 1.3445)])); return Seat(P[0], -normal(P)[0])
 def brake_loop(d=0): q = rounded([(-.172, 1.3515), (.172, 1.3515), (.168, 1.3375), (-.168, 1.3375)], .004, .008); return offset2(q, d) if d else q
 def brake_light():
     s = brake_seat(); p = panel('lamp_red', on_rear(brake_loop()), 'hatch', off=.002, gap=0, depth=.004, h=0) + s.box(BLK, .009, 0, 0, (.322, .011, .014), .002)
     for i in range(18): p += s.box('lamp_red', .0165, (i - 8.5) * .0175, 0, (.005, .005, .001), .0004)
     return p + s.box(BLK, .020, .060, 0, (.020, .010, .012), .001)
-def brake_socket(): return panel('void', on_rear(brake_loop(-.0008)), 'hatch', off=.0006, gap=0, depth=0, h=0)
 def brake_clip(i): s = brake_seat(); P = on_rear(A([((i - 2) * .072, 1.3445)]))[0]; s.o = P; return s.box('plastic_white', -.0012, 0, 0, (.012, .008, .003), .0008) + s.box('plastic_white', -.0035, 0, 0, (.004, .008, .004), .0006), P, -s.w
 def brake_plug(): s = brake_seat(); return s.box(GREY, .034, .060, 0, (.018, .009, .016), .001) + s.wire('wire_loom', [(.042, .060), (.050, .058, 0), (.056, .048, -.002)], .0022), s(.034, .060), s.w
 
@@ -216,13 +174,7 @@ def build(sc, F3, R3):
             if ax is not None: e['ax'] = cv(A(ax, float) * [1, m, 1])
             sc.add(name.format(s=s), part if m > 0 else part.mirror(), parent.format(s=s), tuple(q), **e)
     # headlights
-    hl = headlight(F3); lo, _ = hl.bounds(); H = 'headlight_{s}'; low, high, turn = (front_seat(k) for k in ('low', 'high', 'turn')); lr(H, hl, 'body', (lo[0], .58, .655))
-    for n, s in (('low', low), ('high', high)):
-        lr(f'{H}__cover_{n}', cover(s, .040), H, s(.080), s.w); lr(f'{H}__plug_{n}', plug(s, .046), H, s(.046), s.w); lr(f'{H}__spring_{n}', spring(s), H, s(.024, 0, .0255)); lr(f'{H}__bulb_{n}', bulb_h7(s), H, s(.021), s.w)
-    lr(f'{H}__holder_turn', holder_turn(turn), H, turn(.036), turn.w); t = front_seat('turn'); t.o = t(.004); lr(f'{H}__bulb_turn', bulb_ball(t, 'lamp_amber_bulb', .0115, .030), H + '__holder_turn', t(.0), -t.w)
-    lr(f'{H}__holder_side', holder_side(high), H, high(.024, *SIDE), high.w); w = front_seat('high'); w.o = w(.010, *SIDE); lr(f'{H}__bulb_side', bulb_wedge(w), H + '__holder_side', w(0), -w.w)
-    m = Seat(shell_point(*MOTOR), (1, -.10, 0)); lr(f'{H}__motor_range', range_motor(m), H, m(0), m.w); c = Seat(shell_point(*SOCKET), (1, -.10, 0)); lr('connector_headlight_{s}', connector_headlight(c), 'body', c(.029), c.w); lr('headlight_support_{s}', support(), 'body', (-1.95, .55, .56))
-    for k, (x, y) in BOLTS.items(): o = A([x, y, lug_z(k) + .0002]); lr(f'headlight_bolt_{k}_{{s}}', screw('bolt_black', o, (0, 0, -1), .026, .0030, .0066, .0042, 'torx', .0095), 'body', o, (0, 0, 1), fastener=True)
+    import headlamp; headlamp.build(sc, F3)
     lr('bay_cover_{s}', bay_cover(), 'body', (-1.84, .50, .73)); sc.add('air_intake_duct', air_duct(), 'body', DUCT[1])
     for i, b in enumerate(DUCT_BOLTS): sc.add(f'air_duct_bolt_{i + 1}', screw('bolt_black', b, (0, 0, -1), .020, .0028, .0062, .0040, 'torx', .0085), 'body', b, ax=[0, 1, 0], fastener=True)
     # fog lights
@@ -238,6 +190,6 @@ def build(sc, F3, R3):
     for k in REAR_BULBS: p, b = rear_bulb(k); lr(f'{T}__bulb_{k}', p, T + '__carrier', b(0), -b.w)
     lr('connector_taillight_{s}', connector_rear(), 'body', rear_seat(0, .775)(.087), s.w); lr('taillight_recess_{s}', rear_recess(R3), 'body', s(.096)); lr('taillight_access_{s}', rear_access(), 'body', rear_seat(0, BOLT_Z)(.121)); lr('taillight_plug_{s}', rear_plug(), 'body', rear_seat(0, BOLT_Z)(.124), s.w); p, o, a = rear_bolt(); lr('taillight_bolt_{s}', p, 'body', o, a, fastener=True)
     # number plate and upper brake light, both on the tailgate
-    lr('plate_light_{s}', plate_light(.105), 'tailgate', plate_seat(.105)); p, o = plate_bulb(.105); lr('plate_light_{s}__bulb', p, 'plate_light_{s}', o, (0, 0, 1)); p, o = plate_bolt(.105); lr('plate_bolt_{s}', p, 'tailgate', o, (0, 0, -1), fastener=True)
+    lr('plate_light_{s}', plate_light(.105), 'tailgate', plate_seat(.105)); p, o = plate_bulb(.105); lr('plate_light_{s}__bulb', p, 'plate_light_{s}', o, (0, 0, 1)); p, o = plate_bolt(.105); lr('plate_bolt_{s}', p, 'tailgate', o, (.4226, 0, -.9063), fastener=True)
     s = brake_seat(); sc.add('brake_light_upper', brake_light(), 'tailgate', s(0), ax=cv(-s.w)); p, o, a = brake_plug(); sc.add('connector_brake_light', p, 'tailgate', o, ax=cv(a))
     for i in range(5): p, o, a = brake_clip(i); sc.add(f'brake_light_clip_{i + 1}', p, 'tailgate', o, ax=cv(a))

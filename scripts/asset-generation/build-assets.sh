@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Full asset pipeline: Blender geometry -> raw GLB -> ambient occlusion (Cycles) -> welded, quantised, meshopt-compressed GLB in public/models.
-# Arguments: any of exterior interior engine door tools workshop chassis brakes sunroof textures.
+# Arguments: any of exterior interior engine door tools workshop chassis brakes sunroof xenon textures.
 # Occlusion of the base car is always baked for all its files together, because the parts shade each other; the extra modules are baked one by one.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-base=(exterior interior engine door tools); extra=(workshop chassis brakes sunroof); all=("${base[@]}" "${extra[@]}"); targets=("$@"); [ ${#targets[@]} -eq 0 ] && targets=("${all[@]}" textures)
+base=(exterior interior engine door tools); extra=(workshop chassis brakes sunroof xenon); all=("${base[@]}" "${extra[@]}"); targets=("$@"); [ ${#targets[@]} -eq 0 ] && targets=("${all[@]}" textures)
 mkdir -p public/models public/textures
 quiet() { grep -v '^Blender\|^$\|^Info\|Fra:\|Saved\|Deprecat\|primitive_plane_add' || true; }
 if [[ " ${targets[*]} " == *" textures "* ]]; then

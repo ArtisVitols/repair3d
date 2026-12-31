@@ -141,7 +141,7 @@ function build(): Record<string, THREE.MeshStandardMaterial> {
     filter_can: { physical: true, rgb: [0.05, 0.065, 0.08], metalness: 0.3, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.25 }, brown_plastic: plastic([0.1, 0.045, 0.02], 0.5),
     water: { physical: true, ior: 1.33, rgb: [0.32, 0.42, 0.47], roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.55 },
     wet: { physical: true, rgb: [0.012, 0.012, 0.014], roughness: 0.08, clearcoat: 0.6, transparent: true, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 },
-    plastic_clear: { physical: true, rgb: [0.6, 0.64, 0.66], roughness: 0.18, transparent: true, opacity: 0.38 }, cloth_rag: cloth([0.12, 0.2, 0.36], 'cloth_flat', 0.4),
+    plastic_clear: { physical: true, rgb: [0.6, 0.64, 0.66], roughness: 0.18, transparent: true, opacity: 0.38 }, hose_clear: { physical: true, rgb: [0.6, 0.64, 0.66], roughness: 0.18, transparent: true, opacity: 0.45 }, cloth_rag: cloth([0.12, 0.2, 0.36], 'cloth_flat', 0.4),
     oil_can: plastic(grey(0.085), 0.42), fluid_bottle: plastic([0.5, 0.45, 0.3], 0.42), drain_cleaner: { rgb: [0.5, 0.4, 0.05], roughness: 0.5 },
     // tools and work bay
     lift_blue: { rgb: [0.018, 0.06, 0.17], roughness: 0.42, metalness: 0.1 }, tool_yellow: { rgb: [0.62, 0.38, 0.012], roughness: 0.42 }, tool_green: { rgb: [0.03, 0.2, 0.05], roughness: 0.42 },

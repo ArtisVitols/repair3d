@@ -13,6 +13,9 @@ As of 30 December 2026. This is the single list of what is unconfirmed, wrong, s
 - [ ] **Bulb bases.** For the side light, front turn signal and number plate the manual gives only voltage and power. Match the old bulb.
 - [ ] **Bolt drives.** The fog light drive is not stated anywhere. T30 (headlight) and 8 mm (rear light) come from general A4 guides.
 - [ ] **Bolt positions and lamp interiors** in the model are illustrative.
+- [ ] **Headlight bolts.** Thread, length and exact positions were not found. The order of work, 6 Nm, and that bolts 2 and 4 are only loosened come from the manual.
+- [ ] **Bi-xenon.** That the H7 main beam is kept, and the start in June 2003, come from a forum. The manual contradicts itself about the ballast bolts (1 or 1.5 Nm).
+- [ ] **Xenon bulb.** D1S from about September 2001, D2S before. Read the label.
 
 ### Door and window regulator
 
@@ -69,15 +72,21 @@ As of 30 December 2026. This is the single list of what is unconfirmed, wrong, s
 - **Outer bolt of the rear track rod.** That it also passes through the wheel carrier is read from a drawing, not stated in the text.
 - **Turbocharger side.** The angle at which the housings are turned and the position of the solenoid valves are estimates.
 - **Simplified:** seats and dashboard.
+- **Threads.** Bolts move 1.5 mm per turn. The real pitches were not found.
+- **Movements.** Open contacts between parts and tools are listed in [MECHANICAL_AUDIT.md](MECHANICAL_AUDIT.md). A free movement in the model is not proof of the real procedure.
+- **Rear spring.** The spring and its compressor now come out without cutting anything in the check of the whole job. The spring still brushes its upper seat for the first centimetre. The space there is estimated.
+- **Hard to reach bolts.** For about 15 bolts and pipe nuts no fully free tool position was found, for example the pressure bolt of the power steering pump (alternator), the belt tensioner (radiator) and the lower pipes of the turbocharger. They are listed in [MECHANICAL_AUDIT.md](MECHANICAL_AUDIT.md) under "Still open". The steps show which bolt and which tool, not how the hand gets there.
+- **Hoses and cables** bend between their two ends. They do not feel their way past other parts, and their real length and course were not measured.
+- **Exchange of the window regulator.** The rear glass carrier grazes a raised bolt seat of the inner door sheet, less than 1 mm deep, while the frame is lifted out.
+- **Door lock linkage.** The rods between outer handle and lock are not drawn, because their course is unknown.
 - **Demonstrations** (oil flow, brake pressure, water levels) are teaching models. Their numbers are not measurements.
 - **Inner parts close to the outer skin.** `check_skin.py` still lists 19 places with less than 1 mm of clearance, some of them breaking through. The most frequent are `body_structure` under the roof (up to 4 mm), and parts next to the door gaps. No fault was visible in the screenshots, but not every place was looked at individually.
 
 ## 3. Missing content
 
 - **Other doors.** Only the front left door has a mechanism and repair steps. The front right and rear doors have none.
-- **Xenon headlights** are not covered.
 - **Interior lights** (roof, glove box, load compartment, door) and dashboard lighting are not covered.
-- **Headlight adjustment.** The app says it must be checked after refitting but does not show how.
+- **Headlight adjustment.** The app explains the principle. The setting values are in a separate Audi booklet (803) that was not available.
 - **Steering rack replacement** is an overview, not a step-by-step repair.
 - **Automatic gearboxes** and their filter are not modelled. The settings name the multitronic filter.
 - **Rear differential and propeller shaft** of a quattro are not modelled.
@@ -87,11 +96,11 @@ As of 30 December 2026. This is the single list of what is unconfirmed, wrong, s
 
 ## 4. Technical limits
 
-- **Speed.** The target of 60 frames per second is not met on the test computer (Intel HD 4400): 46 for the whole car, 28 to 42 in the service jobs measured, 24 in the sunroof job and 22 in the turbocharger job, where many transparent surfaces overlap. Only small demonstrations reach 60. Not measured on a dedicated graphics card. Table in [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
-- **Download size.** The page loads 14.4 MB before it is ready. Lift, underbody, brakes and sunroof (17 MB as files) load only when a job needs them.
+- **Speed.** The target of 60 frames per second is not met on the test computer (Intel HD 4400): 46 for the whole car, 28 to 42 in the service jobs measured, 24 in the sunroof job and 22 in the turbocharger job, where many transparent surfaces overlap. Only small demonstrations reach 60. Not measured on a dedicated graphics card. Table in [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md). Not measured again after the headlight types and the finer models were added.
+- **Download size.** The page loaded 14.4 MB before it was ready when last measured; the five models needed at the start are 1.2 MB larger since then. Lift, underbody, brakes and sunroof (17 MB as files) load only when a job needs them.
 - **Detail levels** use simpler versions of distant parts. Brake discs are always drawn in full.
 - **Cross-section** shows cut parts as hollow shells; cut faces are not filled.
-- **Wiring** moves as rigid pieces.
+- **Wiring.** Leads in the headlights, the longer hoses and the cables bend. Short plugs with a piece of lead are rigid.
 - **Browsers.** Tested in Chromium on Linux only. Firefox and Safari are untested. Phone and tablet were tested as emulated screen sizes, not on real devices.
 - **Console warning.** `THREE.Clock` is reported as deprecated. It comes from the library `@react-three/fiber`, not from the project's own code, and has no visible effect.
 

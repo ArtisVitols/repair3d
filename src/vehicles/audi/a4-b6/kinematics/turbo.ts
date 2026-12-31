@@ -8,7 +8,7 @@ export const VANES = 11
 interface Linkage { pivot: Vector3; pin: Vector3; guide: Vector3; axis: Vec3; stroke: number }
 /** Positions from the model (car space): pivot of the lever, pin at rest, point the rod always runs through. */
 const VANE: Linkage = { pivot: v([-1.527, 0.432, -0.284]), pin: v([-1.536, 0.421, -0.303]), guide: v([-1.568, 0.536, -0.306]), axis: X, stroke: Math.PI / 3 }
-const FLAP: Linkage = { pivot: v([-1.328, 0.676, -0.236]), pin: v([-1.315, 0.6708, -0.24]), guide: v([-1.38, 0.63, -0.257]), axis: Z, stroke: -1.28 }
+const FLAP: Linkage = { pivot: v([-1.328, 0.676, -0.236]), pin: v([-1.315, 0.6708, -0.24]), guide: v([-1.395, 0.68, -0.261]), axis: Z, stroke: -1.28 }
 
 /** A rod whose end stays on the lever pin and which always runs through its vacuum unit. */
 export function linkage(l: Linkage, t: number): { lever: Drive; rod: Drive; pin: Vector3 } {

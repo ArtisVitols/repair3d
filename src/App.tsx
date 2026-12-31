@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { useApp } from './stores/app'
 import { useShortcuts } from './hooks/useShortcuts'
 import { Header } from './components/ui/Header'
@@ -13,6 +13,9 @@ import { SimulationPanel } from './components/inspection/SimulationPanel'
 import { MaintenancePage } from './components/maintenance/MaintenancePage'
 import { applyEquipment, openSimulation, startProcedure } from './engine/actions'
 import { useIsWide } from './hooks/useIsWide'
+import { isDebug } from './dev/store'
+
+const DEBUG = isDebug(), MechanicalDebug = lazy(() => import('./dev/MechanicalDebug'))
 
 export function App() {
   const mode = useApp((s) => s.mode), left = useApp((s) => s.leftOpen), right = useApp((s) => s.rightOpen), selected = useApp((s) => s.selected), mechanism = useApp((s) => s.mechanism.open)
@@ -21,7 +24,7 @@ export function App() {
   useEffect(() => { void applyEquipment() }, [])
   useEffect(() => { // deep links: #procedure-id/step and #demo/id/scenario
     const [id, step, extra] = location.hash.slice(1).split('/')
-    if (!id) return
+    if (!id || id === 'mechanical-debug') return
     const stop = useApp.subscribe((s) => { if (s.loaded.engine) { stop(); if (id === 'demo') void openSimulation(step, extra); else void startProcedure(id, Math.max(0, Number(step || 1) - 1)) } })
     return stop
   }, [])
@@ -39,10 +42,11 @@ export function App() {
           {!wide && diagnosing && !sim && <DiagnosePage compact />}
           <BottomBar />
         </main>
-        {wide && repairing && !selected && right && <RepairPanel />}
+        {DEBUG && <Suspense fallback={null}><MechanicalDebug /></Suspense>}
+        {!DEBUG && wide && repairing && !selected && right && <RepairPanel />}
         {wide && sim && !selected && right && <SimulationPanel />}
         {wide && diagnosing && !sim && !selected && <DiagnosePage />}
-        {showInfo && <InfoPanel drawer={!wide} />}
+        {!DEBUG && showInfo && <InfoPanel drawer={!wide} />}
         {page === 'maintenance' && <MaintenancePage />}
       </div>
     </div>

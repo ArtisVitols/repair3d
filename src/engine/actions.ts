@@ -2,10 +2,10 @@ import type { ChannelId, Condition, ModuleId } from '../types'
 import { initialLayers, useApp, type ExplodeScope, type InspectionMode } from '../stores/app'
 import { useConfig } from '../stores/config'
 import { useRepair } from '../stores/repair'
-import { ASSEMBLIES, componentOf, leaves, LIFT_HEIGHTS, NEW, standardModules, SYSTEM_EXPLODE, type VehicleConfig } from '../vehicles/audi/a4-b6'
+import { ASSEMBLIES, componentOf, leaves, LIFT_HEIGHTS, NEW, standardModules, SYSTEM_EXPLODE, type VehicleConfig, HEADLIGHT_TYPES } from '../vehicles/audi/a4-b6'
 import { restOf } from './animation/channels'
 import { ownedChannels, stepDuration } from './animation/timeline'
-import { focusOn, goTo, presetById } from './camera/controller'
+import { focusOn, goTo, onViewMoved, presetById, recommend } from './camera/controller'
 import { loadModules, loadVehicle } from './loader'
 import { checkWork, channels, frame, glide, invalidate, procedureById, simulationById } from './runtime'
 
@@ -14,6 +14,7 @@ const app = () => useApp.getState()
 const DOORS: ChannelId[] = ['door_fl', 'door_fr', 'door_rl', 'door_rr']
 const DOOR_IDS = () => leaves('door_fl')
 
+onViewMoved((viewMoved) => { if (useApp.getState().viewMoved !== viewMoved) useApp.getState().set({ viewMoved }) })
 export function setChannel(id: ChannelId, value: number) {
   channels.setTarget(id, value)
   app().set({ targets: { ...app().targets, [id]: Math.min(1, Math.max(0, value)) } })
@@ -30,7 +31,7 @@ export async function need(ids: ModuleId[]): Promise<boolean> {
 export async function applyEquipment(p?: Partial<VehicleConfig>) {
   if (p) useConfig.getState().set(p)
   const want = standardModules(useConfig.getState().config), a = app()
-  a.set({ shown: [...a.shown.filter((m) => m !== 'sunroof'), ...want] })
+  a.set({ shown: [...a.shown.filter((m) => m !== 'sunroof' && m !== 'xenon'), ...want] })
   await loadVehicle(); if (await need(want)) invalidate()
 }
 /** Bring the car to a working height. */
@@ -158,6 +159,9 @@ export async function startProcedure(id: string, index = 0) {
   channels.setTarget('explode_system', 0)
   channels.setTarget('explode_door', 0); channels.setTarget('explode_regulator', 0)
   a.set({ mode: 'repair', page: 'car', conditions: {}, selected: null, isolated: null, inspection: 'normal', hidden: {}, opacity: {}, layers: { ...initialLayers }, targets: { ...a.targets, explode_door: 0, explode_regulator: 0, explode_system: 0 }, mechanism: { ...a.mechanism, open: false, playing: false, broken: false }, removedParts: {}, ...(window.innerWidth < 1600 ? { leftOpen: false } : {}), rightOpen: true })
+  // what the last job moved and this one does not set goes back to rest; without this the car would stay on the lift, away from the bench
+  const before = procedureById(useRepair.getState().procedure), own = new Set(ownedChannels(p))
+  for (const c of new Set<ChannelId>([...(before ? ownedChannels(before) : []), 'lift'])) if (!own.has(c)) setChannel(c, restOf(c))
   useRepair.getState().set({ procedure: id })
   setChannel('door_rl', 0)
   goStep(index, false)
@@ -168,7 +172,7 @@ export function goStep(index: number, play = true) {
   const i = Math.min(p.steps.length - 1, Math.max(0, index))
   glide()
   r.set({ index: i, time: 0, report: null, playing: play && p.steps[i].actions.length > 0 })
-  goTo(p.steps[i].camera)
+  recommend(p.steps[i].camera)
 }
 export function nextStep() {
   const r = useRepair.getState(), p = procedureById(r.procedure)
@@ -187,7 +191,7 @@ export function togglePlay() {
   if (!r.playing && r.time >= end) { glide(); r.set({ time: 0, playing: true }) } else r.set({ playing: !r.playing })
   invalidate()
 }
-export function replayStep() { glide(); useRepair.getState().set({ time: 0, playing: true }); const r = useRepair.getState(); goTo(procedureById(r.procedure)!.steps[r.index].camera); invalidate() }
+export function replayStep() { glide(); useRepair.getState().set({ time: 0, playing: true }); const r = useRepair.getState(); recommend(procedureById(r.procedure)!.steps[r.index].camera); invalidate() }
 export function restartProcedure() { const r = useRepair.getState(); const finished = { ...r.finished }; delete finished[r.procedure ?? '']; r.set({ done: { ...r.done, [r.procedure ?? '']: {} }, finished }); goStep(0, false) }
 export function scrub(time: number) { useRepair.getState().set({ time, playing: false }); invalidate() }
 export function exitRepair() {
@@ -198,7 +202,7 @@ export function exitRepair() {
   // continue from the procedure's pose, then close up
   if (state && p) for (const id of ownedChannels(p)) setChannel(id, restOf(id))
   setChannel('explode_door', 0); setChannel('explode_regulator', 0)
-  goTo(presetById('front34'))
+  recommend(null); goTo(presetById('front34'))
 }
 
 // ---------------------------------------------------------------- demonstrations
@@ -212,10 +216,11 @@ export async function openSimulation(id: string, scenario?: string) {
   if (app().mechanism.open) openMechanism(false)
   if (app().sim.id) closeSimulation(false)
   glide()
-  frame.params = { ...s.params }; frame.sim = s; s.derive?.(frame.params)
+  frame.params = { ...s.params }; frame.sim = s; if (s.headlight && 'type' in s.params) frame.params.type = Math.max(0, HEADLIGHT_TYPES.indexOf(useConfig.getState().config.headlight))
+  s.derive?.(frame.params)
   app().set({ page: 'car', selected: null, isolated: null, inspection: 'normal', hidden: {}, opacity: {}, layers: { ...initialLayers }, conditions: {}, removedParts: {}, sim: { id, values: { ...frame.params }, scenario: null, slow: false, playing: true }, ...(window.innerWidth < 1100 ? { leftOpen: false } : {}), rightOpen: true })
   for (const c of ['explode_door', 'explode_regulator', 'explode_system', ...DOORS] as ChannelId[]) setChannel(c, 0)
-  goTo(s.camera)
+  recommend(s.camera)
   if (scenario) setScenario(scenario)
   invalidate()
 }
@@ -226,14 +231,18 @@ export function closeSimulation(home = true) {
   frame.sim = null; frame.params = {}
   app().set({ sim: { id: null, values: {}, scenario: null, slow: false, playing: true }, conditions: {} })
   for (const c of used) setChannel(c, restOf(c))
-  if (home) goTo(presetById('front34'))
+  recommend(null); if (home) goTo(presetById('front34'))
   invalidate()
 }
 const copyParams = (x: Partial<ReturnType<typeof app>['sim']> = {}) => { frame.sim?.derive?.(frame.params); app().set({ sim: { ...app().sim, ...x, values: { ...frame.params } } }); invalidate() }
 export function setParam(id: string, v: number) {
   const auto = 'auto' in frame.params && ['pedal', 'hand', 'steer'].includes(id)      // taking hold of a control ends the automatic run
   frame.params[id] = v; if (auto) frame.params.auto = 0
+  const s = frame.sim, c = v > 0.5 ? s?.controls.find((k) => k.id === id && k.kind === 'toggle') : undefined
+  if (c?.with) Object.assign(frame.params, c.with)
   copyParams({ scenario: null })
+  const view = c?.view && [s!.camera, ...(s!.views ?? [])].find((x) => x.id === c.view)
+  if (view) recommend(view)
 }
 export function setScenario(id: string) {
   const s = frame.sim, x = s?.scenarios.find((k) => k.id === id)
@@ -242,9 +251,9 @@ export function setScenario(id: string) {
   app().set({ conditions: { ...(x.conditions ?? {}) } })
   copyParams({ scenario: id, playing: true })
   const view = x.view && [s.camera, ...(s.views ?? [])].find((v) => v.id === x.view)
-  if (view) goTo(view)
+  if (view) recommend(view)
 }
-export function resetSimulation() { const s = frame.sim; if (!s) return; frame.params = { ...s.params }; app().set({ conditions: {} }); copyParams({ scenario: null, playing: true }); goTo(s.camera) }
+export function resetSimulation() { const s = frame.sim; if (!s) return; frame.params = { ...s.params }; app().set({ conditions: {} }); copyParams({ scenario: null, playing: true }); recommend(s.camera) }
 export const playSimulation = (playing: boolean) => copyParams({ playing })
 export const slowSimulation = (slow: boolean) => copyParams({ slow })
 export function setCondition(id: string, c: Condition | null) { const all = { ...app().conditions }; if (c) all[id] = c; else delete all[id]; app().set({ conditions: all }); invalidate() }

@@ -57,6 +57,7 @@ const cab = (id: string, name: string, d: string, x?: Extra) => add('cabin', 'in
 cab('dashboard', 'Dashboard', 'Instrument panel with vents, radio and climate control.')
 cab('instrument_cluster', 'Instrument cluster', 'Rev counter and speedometer with a centre display.')
 cab('steering_wheel', 'Steering wheel', 'Four-spoke wheel with driver airbag. Never work on airbag parts without the manufacturer procedure.')
+cab('column_cover', 'Column cover', 'Fixed cover of the steering column with the indicator and wiper stalks.')
 cab('center_console', 'Centre console', 'Tunnel console with cup holders and arm-rest.')
 cab('gear_lever', 'Gear lever', 'Manual gear selector with gaiter.')
 cab('handbrake', 'Handbrake', 'Mechanical parking brake lever.', { detail: 'handbrake_lever' })

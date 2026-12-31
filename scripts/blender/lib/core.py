@@ -46,6 +46,28 @@ class Part:
         return Part(out)
     def bounds(self):
         P = np.concatenate([r[1] for r in self.g]); return P.min(0), P.max(0)
+    def punch(self, lo, hi):
+        """Cut an axis-aligned opening through every surface that crosses the box lo … hi."""
+        lo, hi = A(lo, float), A(hi, float); out = []
+        for m, P, N, U, I in self.g:
+            T = P[I]; hit = ((T.min(1) < hi) & (T.max(1) > lo)).all(1)
+            if not hit.any(): out.append((m, P, N, U, I)); continue
+            W = np.concatenate([P, N, U], 1); rows, tris, n = [], [], len(P)
+            for t in I[hit]:
+                poly_ = [W[i] for i in t]
+                for ax in range(3):
+                    for sg, lim in ((-1, lo[ax]), (1, hi[ax])):
+                        if len(poly_) < 3: break
+                        d = [sg * (v[ax] - lim) for v in poly_]; ins, outs = [], []      # d > 0 lies outside the box
+                        for a, b, da, db in zip(poly_, poly_[1:] + poly_[:1], d, d[1:] + d[:1]):
+                            (outs if da > 0 else ins).append(a)
+                            if (da > 0) != (db > 0): c = a + (b - a) * (da / (da - db)); ins.append(c); outs.append(c)
+                        if len(outs) >= 3: k = n + len(rows); rows += outs; tris += [(k, k + j, k + j + 1) for j in range(1, len(outs) - 1)]
+                        poly_ = ins
+            if rows: W = np.concatenate([W, A(rows)])
+            J = np.concatenate([I[~hit], A(tris, int).reshape(-1, 3)]); used, J = np.unique(J, return_inverse=True); W = W[used]; q = P.shape[1]
+            nn = W[:, q:q + 3]; out.append((m, W[:, :q], nn / (np.linalg.norm(nn, axis=1, keepdims=True) + 1e-12), W[:, q + 3:], J.reshape(-1, 3)))
+        return Part(out)
     @property
     def tris(self): return sum(len(r[4]) for r in self.g)
 

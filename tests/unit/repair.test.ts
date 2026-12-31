@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { restOf } from '../../src/engine/animation/channels'
 import { evaluate, ownedChannels, stepDuration } from '../../src/engine/animation/timeline'
-import { COMPONENT_MAP, GROUP_NAMES, NEW, PROCEDURES, REMOVAL, REPLACEABLE, SOURCES, TOOLS } from '../../src/vehicles/audi/a4-b6'
+import { COMPONENT_MAP, GROUP_NAMES, NEW, PROCEDURES, REMOVAL, REPLACEABLE, SOURCES, SPARES, TOOLS } from '../../src/vehicles/audi/a4-b6'
 
 /** Everything that is not back in place, apart from old parts whose replacement is fitted. */
 const missing = (r: Record<string, number>, replaces: string[] = [], equipment: string[] = []) => Object.entries(r).filter(([k, v]) => v !== 0 && !equipment.includes(k) && !/trim_clip|plenum_debris|intake_soot/.test(k) && !(replaces.includes(k) && r[k + NEW] === 0)).map(([k]) => k)
@@ -74,7 +74,7 @@ it('keeps the contradiction about bolt 8 visible instead of choosing a torque', 
 describe('light bulbs', () => {
   const lights = PROCEDURES.filter((p) => p.group === 'lights')
   it('covers every bulb of the car on both sides', () => {
-    expect(lights.flatMap((p) => p.replaces ?? []).sort()).toEqual([...REPLACEABLE].sort())
+    expect([...new Set(lights.flatMap((p) => p.replaces ?? []))].sort()).toEqual([...new Set([...REPLACEABLE, ...SPARES.xenon, 'headlight_l', 'headlight_r'])].sort())
     expect(REPLACEABLE.filter((x) => x.includes('bulb'))).toHaveLength(22)
   })
   it('never fits a new bulb before the old one is out, and names its type in that step', () => {

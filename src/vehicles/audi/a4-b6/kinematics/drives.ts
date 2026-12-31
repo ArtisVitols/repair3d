@@ -31,9 +31,9 @@ const GAP = 0.0009
 const N = '__new'
 export function padWear(c: Corner, side: 'inner' | 'outer', x: Pick<DriveContext, 'removed' | 'condition'>): number {
   const id = `brake_${c}__pad_${side}`
-  if ((x.removed[id] ?? 0) > 0.5 && (x.removed[id + N] ?? 1) < 0.5) return 0
-  const w = WEAR[isFront(c) ? 'front' : 'rear'] as Record<string, number>
-  return w[x.condition(id) ?? 'NEW'] ?? 0
+  const w = (WEAR[isFront(c) ? 'front' : 'rear'] as Record<string, number>)[x.condition(id) ?? 'NEW'] ?? 0, fresh = x.removed[id + N]
+  // the caliper follows without a jump while the new pad comes in
+  return (x.removed[id] ?? 0) > 0.5 && fresh !== undefined ? w * Math.min(1, fresh) : w
 }
 const X: Vec3 = [1, 0, 0], Y: Vec3 = [0, 1, 0], Z: Vec3 = [0, 0, 1]
 const spinAbout = (x: number, y: number, a: number) => new Matrix4().makeTranslation(x, y, 0).multiply(new Matrix4().makeRotationZ(a)).multiply(new Matrix4().makeTranslation(-x, -y, 0))
@@ -69,7 +69,7 @@ function rearAxle({ get, removed }: DriveContext, dropOf: (c: Corner) => number,
     const grow = (now / FREE) * ratio - 1
     if (grow) for (const [i, id] of [`spring_compressor_${s}`, `spring_compressor_jaw_${s}`].entries()) { const d = RETAINER[i] * grow; out.set(id, { offset: [0, d * 0.9963, -d * 0.0858 * k] }) }
     // jack: rolls in, reaches up, then lifts the wheel carrier; out of sight while it is not in use
-    const j = get(`axle_${c}`), away = 1 - soft(j / 0.35), reach = 0.13 * (1 - soft((j - 0.35) / 0.15)), foot = new Vector3(1.292, 0.1788, 0.655 * k).applyMatrix4(body), at: Vec3 = [1.292 - 0.35 * away, 0, foot.z + 1.5 * k * away]
+    const j = get(`axle_${c}`), away = 1 - soft(j / 0.35), reach = 0.13 * (1 - soft((j - 0.35) / 0.15)), foot = new Vector3(1.292, 0.1788, 0.655 * k).applyMatrix4(body), at: Vec3 = [1.292 + 1.4 * Math.max(0, away - 0.12), 0, foot.z - 0.14 * k * soft(away / 0.12)]      // from behind, beside the inner face of the tyre
     out.set(`axle_jack_${s}`, { offset: [at[0], j > 0 ? floor : -90, at[2]] }); out.set(`axle_jack_ram_${s}`, { offset: [at[0], j > 0 ? foot.y - reach : -90, at[2]] })
   }
   if (Math.abs(sink) > 1e-6) {      // both ends of the bar are drawn alike; a real one twists when only one wheel moves
@@ -84,6 +84,13 @@ export function drives(x: DriveContext): Map<string, Drive> {
   if (floor < 0) for (const s of ['l', 'r']) out.set(`lift_post_${s}`, { offset: [0, floor, 0] })
   const at = panAt(lift); out.set('drain_pan', { offset: [at[0], floor + PAN, at[2]] })
 
+  // ---- door: free of its pins, the drum with its springs hangs on the cables and swings outwards while the frame is lifted past the inner sheet
+  const lifted = x.removed.door_fl__frame_assembly ?? 0
+  if (lifted > 0 && lifted < 1) {
+    const e = (t: number) => { const k = clamp(t); return k * k * (3 - 2 * k) }, h = e(lifted / 0.05) * (1 - e((lifted - 0.42) / 0.14))
+    if (h > 0) for (const [id, z] of [['drum_housing', 0.024], ['cable_drum', 0.024], ['tension_springs', 0.024], ['regulator_cable', 0.004], ['cable_housing', 0.004]] as const) for (const n of ['', N]) out.set(`door_fl__${id}${n}`, { offset: [0, 0, z * h] })
+  }
+
   // ---- wheels
   const jack = (c: Corner) => (isFront(c) ? 0 : get(`axle_${c}` as ChannelId)), dropOf = (c: Corner) => sim[`travel_${c}`] ?? drop * (1 - clamp((jack(c) - 0.5) / 0.5))
   rearAxle(x, dropOf, floor, out)
@@ -96,11 +103,12 @@ export function drives(x: DriveContext): Map<string, Drive> {
     const B = `brake_${c}__`
     if (turn) for (const id of [`${B}disc`, `${B}disc${N}`, `${B}disc_screw`, ...[1, 2, 3, 4, 5].map((i) => `wheel_bolt_${c}_${i}`)]) out.set(id, { matrix: turn })
     // pads, piston and floating caliper
-    const press = Math.max(sim[`press_${c}`] ?? pedal, front ? 0 : (sim[`hold_${c}`] ?? hand)), gap = GAP * (1 - Math.min(1, press * 4)), inner = padWear(c, 'inner', x), outer = padWear(c, 'outer', x), back = get(`piston_${c}` as ChannelId)
+    const press = Math.max(sim[`press_${c}`] ?? pedal, front ? 0 : (sim[`hold_${c}`] ?? hand)), gap = GAP * (1 - Math.min(1, press * 4)), inner = padWear(c, 'inner', x), outer = padWear(c, 'outer', x), worn = { removed: {}, condition: x.condition }, inner0 = padWear(c, 'inner', worn), outer0 = padWear(c, 'outer', worn), back = get(`piston_${c}` as ChannelId)
     const slide = sim[`pins_${c}`] ? 0 : gap * 0.5 - outer
     for (const n of ['', N]) {
-      out.set(`${B}pad_inner${n}`, { offset: [0, 0, k * (inner - gap)] })
-      out.set(`${B}pad_outer${n}`, { offset: [0, 0, k * (sim[`pins_${c}`] ? 0 : gap - outer)] })
+      // a new pad is never worn, so it sits further from the disc than the old one
+      out.set(`${B}pad_inner${n}`, { offset: [0, 0, k * ((n ? 0 : inner0) - gap)] })
+      out.set(`${B}pad_outer${n}`, { offset: [0, 0, k * (sim[`pins_${c}`] ? 0 : gap - (n ? 0 : outer0))] })
       out.set(`${B}piston${n}`, { offset: [0, 0, k * (slide + (inner + outer) * (1 - back) - 0.002 * back - gap)], ...(front ? {} : { axis: Z, angle: -k * back * Math.PI * 5 }) })
       for (const f of FLOATING) out.set(`${B}${f}${n}`, { offset: [0, 0, k * slide] })
     }
@@ -134,16 +142,27 @@ export function drives(x: DriveContext): Map<string, Drive> {
     out.set('handbrake', { axis: Z, angle: a }); out.set('handbrake_lever', { axis: Z, angle: a }); out.set('handbrake_equalizer', { offset: [-pull, 0, 0] })
   }
 
-  // ---- sunroof: lowers its rear edge, then runs back under the roof skin
+  // ---- sunroof: lowers its rear edge, then runs back between roof skin and headliner
   const slide = get('sunroof_slide'), tilt = get('sunroof_tilt')
   if (slide || tilt) {
-    const dip = Math.min(1, slide / 0.12), run = Math.max(0, (slide - 0.08) / 0.92) * 0.4
-    out.set('sunroof_panel', { axis: Z, angle: tilt * 0.075 - dip * 0.012, offset: [run, -0.03 * dip, 0] })
-    out.set('sunroof_carriages', { offset: [run, 0, 0] })
-    out.set('sunroof_deflector', { axis: Z, angle: -Math.min(1, Math.max(0, slide - 0.12) * 5) * 0.6 })
+    const run = Math.max(0, (slide - 0.08) / 0.92) * 0.4, dip = Math.min(1, slide / 0.08), [front, rear] = dropAt(GLASS_WAY, run)
+    const pitch = dip * (front - rear) / 0.444
+    out.set('sunroof_panel', { axis: Z, angle: tilt * 0.075 + pitch, offset: [run, -dip * front + pitch * 0.0145, 0] })
+    const [cf, cr] = dropAt(CARRIAGE_WAY, run), tip = (cf - cr) / 0.305
+    out.set('sunroof_carriages', { axis: Z, angle: tip, offset: [run, -cf - tip * 0.055, 0] })
+    out.set('sunroof_deflector', { axis: Z, angle: -Math.min(1, Math.max(0, slide - 0.3) * 5) * 0.6 })
     out.set('sunroof_pinion', { axis: Y, angle: (slide + tilt * 0.12) * 42 })
-    if (run) out.set('sunroof_shade', { offset: [run, 0, 0] })
+    if (run) { const [f, r] = dropAt(SHADE_WAY, run), p = (f - r) / 0.41; out.set('sunroof_shade', { axis: Z, angle: p, offset: [run, -f - p * 0.02, 0] }) }
   }
   return out
+}
+/** How far the front and the rear edge have come down after a given run (metres), so that glass and blind follow the curve of the roof. Calculated from the roof surface. */
+type Way = [run: number, front: number, rear: number][]
+const GLASS_WAY: Way = [[0, 0, 0.015], [0.02, 0, 0.015], [0.05, 0.002, 0.014], [0.1, 0.008, 0.012], [0.15, 0.008, 0.009], [0.2, 0.005, 0.011], [0.25, 0.003, 0.01], [0.3, -0.003, 0.01], [0.35, -0.004, 0.01], [0.4, -0.007, 0.007]]
+const SHADE_WAY: Way = [[0, 0, 0], [0.02, 0, 0.001], [0.05, -0.002, 0.001], [0.1, -0.003, 0], [0.15, -0.006, 0], [0.2, -0.008, 0], [0.25, -0.01, 0.001], [0.3, -0.012, 0], [0.35, -0.015, 0.002], [0.4, -0.018, 0.002]]
+const CARRIAGE_WAY: Way = [[0.0, 0.0, 0.0], [0.05, -0.0043, -0.001], [0.1, -0.0078, -0.0017], [0.15, -0.0104, -0.0021], [0.2, -0.0122, -0.0021], [0.3, -0.0147, -0.002], [0.4, -0.0165, -0.0016]]
+function dropAt(way: Way, run: number): [number, number] {
+  const i = Math.max(1, way.findIndex((w) => w[0] >= run - 1e-9)), a = way[i - 1], b = way[i], k = Math.min(1, Math.max(0, (run - a[0]) / (b[0] - a[0])))
+  return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
 }
 const aroundX = (y: number, z: number, a: number) => new Matrix4().makeTranslation(0, y, z).multiply(new Matrix4().makeRotationX(a)).multiply(new Matrix4().makeTranslation(0, -y, -z))

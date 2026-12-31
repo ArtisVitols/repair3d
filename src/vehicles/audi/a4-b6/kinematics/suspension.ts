@@ -15,11 +15,11 @@ export const WHEEL = { front: -1.325, rear: 1.325, y: 0.3177, z: 0.764 }
 const FRONT = { lowerPivot: [0.205, 0.3], lower: [0.19, 0.712], upperPivot: [0.631, 0.449], upper: [0.609, 0.638] } as const
 export const REAR = { lowerPivot: [0.216, 0.262], lower: [0.205, 0.655], upperPivot: [0.448, 0.392], upper: [0.462, 0.628] } as const
 const KING: [Vec3, Vec3] = [[-1.325, 0.19, 0.712], [-1.313, 0.61, 0.64]]
-export const TIE: [Vec3, Vec3] = [[-1.12, 0.52, 0.3], [-1.207, 0.5, 0.664]]
+export const TIE: [Vec3, Vec3] = [[-1.12, 0.52, 0.3], [-1.207, 0.5, 0.644]]
 /** Suspension travel when the car hangs on the lift. Estimated. */
 export const DROOP = 0.06
 /** Rack travel from the middle to the stop, chosen so that the inside wheel reaches the published 38°. */
-export const RACK_TRAVEL = 0.0617
+export const RACK_TRAVEL = 0.0528
 
 const dist = (a: readonly [number, number], b: readonly [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1])
 /** Rigid motion of the wheel carrier in the plane across the car for a wheel that hangs `drop` metres lower. */

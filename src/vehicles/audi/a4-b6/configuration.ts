@@ -1,9 +1,10 @@
 import type { ModuleId, TechnicalSpecification } from '../../../types'
+import type { HeadlightType } from './headlight'
 /** What can differ between two cars that both are an "A4 Avant 1.9 TDI 96 kW". */
 export type FrontBrake = '1LZ' | '1LB' | '1LT' | '1LJ'
 export type RearBrake = '1KD' | '1KP'
-export interface VehicleConfig { engine: 'unknown' | 'AVF' | 'AWX'; drive: 'fwd' | 'quattro'; gearbox: 'unknown' | '01X' | '01W' | '01J' | '02X' | '01E'; front: FrontBrake | 'unknown'; rear: RearBrake | 'unknown'; sunroof: boolean }
-export const DEFAULT_CONFIG: VehicleConfig = { engine: 'unknown', drive: 'fwd', gearbox: 'unknown', front: '1LB', rear: '1KD', sunroof: true }
+export interface VehicleConfig { engine: 'unknown' | 'AVF' | 'AWX'; drive: 'fwd' | 'quattro'; gearbox: 'unknown' | '01X' | '01W' | '01J' | '02X' | '01E'; front: FrontBrake | 'unknown'; rear: RearBrake | 'unknown'; sunroof: boolean; headlight: HeadlightType }
+export const DEFAULT_CONFIG: VehicleConfig = { engine: 'unknown', drive: 'fwd', gearbox: 'unknown', front: '1LB', rear: '1KD', sunroof: true, headlight: 'halogen' }
 
 export interface BrakeData { pr: string; name: string; caliper: string; piston: number; disc: number; thickness: number; limit: number; pad: number; padLimit?: number }
 /** Table of the 8E workshop manual; which rows were fitted to the 96 kW diesel comes from the Brembo catalogue. Millimetres. */
@@ -43,7 +44,9 @@ export function modelDifferences(c: VehicleConfig): { system: 'front_brakes' | '
   return out
 }
 /** Modules that belong to this car even while nobody works on them. */
-export const standardModules = (c: VehicleConfig): ModuleId[] => (c.sunroof ? ['sunroof'] : [])
+/** Jobs and demonstrations that this car can use. */
+export const fitsCar = (x: { requires?: { sunroof?: boolean }; headlight?: unknown }, c: VehicleConfig) => (c.sunroof || !x.requires?.sunroof) && (!Array.isArray(x.headlight) || x.headlight.includes(c.headlight))
+export const standardModules = (c: VehicleConfig): ModuleId[] => [...(c.sunroof ? ['sunroof' as const] : []), ...(c.headlight !== 'halogen' ? ['xenon' as const] : [])]
 
 /** Fills a specification that depends on the brake with the value of the chosen one. */
 export function resolveSpec(s: TechnicalSpecification, c: VehicleConfig): TechnicalSpecification {

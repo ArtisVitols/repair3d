@@ -88,6 +88,6 @@ export function LabelLayer({ host }: { host: React.RefObject<HTMLDivElement | nu
       }
     }
     for (const [id, e] of pool.current) if (!live.has(id)) for (const x of [e.el, e.line, e.dot]) x.style.display = 'none'
-  })
+  }, 2)      // after the parts have moved and the picture is drawn, so that no label stays behind
   return null
 }

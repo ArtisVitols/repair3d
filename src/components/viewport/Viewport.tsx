@@ -1,13 +1,15 @@
 import { CameraControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import type CameraControlsImpl from 'camera-controls'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { Video } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef } from 'react'
 import { ACESFilmicToneMapping, CanvasTexture, type Mesh, type PerspectiveCamera, RepeatWrapping, SRGBColorSpace } from 'three'
-import { bindCamera, goTo, presetById } from '../../engine/camera/controller'
+import { bindCamera, goTo, presetById, returnToView } from '../../engine/camera/controller'
 import { getMaterial } from '../../engine/materials/library'
 import { useApp } from '../../stores/app'
 import { partName } from '../../vehicles/audi/a4-b6'
 import { FluidLayer } from './FluidLayer'
+import { OpticsLayer } from './OpticsLayer'
 import { frame } from '../../engine/runtime'
 import { Gizmo, updateGizmo } from './Gizmo'
 import { LabelLayer } from './LabelLayer'
@@ -16,7 +18,9 @@ import { PerfOverlay } from './PerfOverlay'
 import { quality } from './quality'
 import { VehicleScene } from './VehicleScene'
 import { ToolView, Workbay } from './Workbay'
+import { isDebug } from '../../dev/store'
 
+const DebugOverlay = isDebug() ? lazy(() => import('../../dev/DebugOverlay').then((m) => ({ default: m.DebugOverlay }))) : null
 const FLOOR = { studio: '#4a5058', workshop: '#8b939b', inspection: '#23272d' }
 const BACKGROUND = { studio: '#1b1f24', workshop: '#33383e', inspection: '#0b0d10' }
 
@@ -86,10 +90,11 @@ export function Viewport() {
         <color attach="background" args={[BACKGROUND[lighting]]} />
         <hemisphereLight args={['#dfe6ee', '#7d848c', lighting === 'inspection' ? 0.2 : 0.55]} />
         <directionalLight position={[-3, 6, 4.5]} intensity={lighting === 'inspection' ? 0.25 : 0.7} />
-        <Floor /><CableTexture /><Controls /><VehicleScene /><Workbay /><ToolView /><FluidLayer /><MechanismOverlay /><LabelLayer host={host} />
+        <Floor /><CableTexture /><Controls /><VehicleScene /><Workbay /><ToolView /><FluidLayer /><OpticsLayer /><MechanismOverlay />{DebugOverlay && <Suspense fallback={null}><DebugOverlay /></Suspense>}<LabelLayer host={host} />
       </Canvas>
       <div ref={host} className="label-host" aria-hidden={false}><svg className="absolute inset-0 h-full w-full" /></div>
       <HoverName />
+      <ReturnToView />
       <Gizmo />
       {stats && <PerfOverlay />}
       {ready && notice && <p role="status" className="absolute left-1/2 top-3 z-10 -translate-x-1/2 border border-line bg-panel px-3 py-1.5 text-sm">{notice}</p>}
@@ -101,6 +106,13 @@ export function Viewport() {
       {error && <div className="absolute inset-0 grid place-items-center bg-bg/90 p-6" role="alert"><div className="max-w-sm text-sm"><p className="mb-1 font-medium">The vehicle could not be displayed</p><p className="mb-4 text-muted">{error}</p><button className="btn" onClick={() => location.reload()}>Reload</button></div></div>}
     </div>
   )
+}
+
+/** Appears once the user has moved the camera during a step; the view is never taken over without being asked. */
+function ReturnToView() {
+  const moved = useApp((s) => s.viewMoved)
+  if (!moved) return null
+  return <button className="btn absolute bottom-3 left-1/2 z-10 -translate-x-1/2" onClick={returnToView}><Video size={15} />Return to recommended view</button>
 }
 
 function HoverName() {
