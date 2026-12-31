@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { restOf } from '../../src/engine/animation/channels'
 import { evaluate, ownedChannels, stepDuration } from '../../src/engine/animation/timeline'
 import { COMPONENT_MAP, GROUP_NAMES, NEW, PROCEDURES, REMOVAL, REPLACEABLE, SOURCES, SPARES, TOOLS } from '../../src/vehicles/audi/a4-b6'
+import { TOOL_LIST } from '../../src/vehicles/audi/a4-b6/specifications/tools'
 
 /** Everything that is not back in place, apart from old parts whose replacement is fitted. */
 const missing = (r: Record<string, number>, replaces: string[] = [], equipment: string[] = []) => Object.entries(r).filter(([k, v]) => v !== 0 && !equipment.includes(k) && !/trim_clip|plenum_debris|intake_soot/.test(k) && !(replaces.includes(k) && r[k + NEW] === 0)).map(([k]) => k)
+
+it('no two tools share an id, which would show the wrong name in a step', () => {
+  const ids = TOOL_LIST.map((t) => t.id)
+  expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
+})
 
 describe.each(PROCEDURES)('$id', (p) => {
   it('is well-formed: ids, tools, sources and parts resolve', () => {

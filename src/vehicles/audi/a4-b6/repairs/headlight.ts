@@ -38,7 +38,7 @@ function ctx(s: Side, t: HeadlightType) {
     right
       ? step('cover-off', 'Remove cover and air duct', 'Detach the engine bay cover behind the headlight. Undo the bolts of the air duct and lift the duct out.', [cover, ...ductBolts, duct], views.bay, seq().remove(cover, 2.4).unscrew(ductBolts, 't30_ratchet').remove(duct, 2.6), { tools: ['t30_ratchet'], sources: head })
       : step('cover-off', 'Remove the engine bay cover', 'Detach the cover behind the headlight.', [cover], views.bay, seq().remove(cover, 2.6), { sources: head }),
-    step('bolts-top', 'Take out the two upper bolts', 'Cover the paint below the headlight with tape. Undo bolts 1 and 5 from above and lift them out of the lock carrier.', [b1, b5], views.bolts, seq().unscrew([b1, b5], 't30_ratchet', 2.4), { tools: ['tape', 't30_ratchet'], specs: [SPECS.headlightTool], sources: [...head, 's4_head'] }),
+    step('bolts-top', 'Take out the two upper bolts', 'Cover the paint below the headlight with tape. Undo bolts 1 and 5 from above and lift them out of the lock carrier.', [b1, b5], views.bolts, seq().unscrew([b1, b5], 't30_ratchet', 2.4), { tools: ['masking_tape', 't30_ratchet'], specs: [SPECS.headlightTool], sources: [...head, 's4_head'] }),
     step('bolts-low', 'Loosen the two lower bolts', 'Reach down behind the headlight with a long extension. Loosen bolts 2 and 4 by a few turns only. They stay in the car.', loose, views.rear, seq().unscrew(loose, 't30_long', 2.2), { tools: ['t30_long'], warnings: [warn('info', 'Do not take these bolts out. The headlight has open slots and slides off them.')], specs: [SPECS.headlightTool], sources: [...head, 's4_head', 'hella'] }),
     step('unplug', 'Unplug the headlight', `Release the catch and pull the connector off ${bi ? 'the inner side' : 'between the two covers'}. Cut the cable tie if there is one.`, [plug], views.rear, seq().disconnect(plug, undefined, 1.8), { sources: head, critical: true }),
     step('lamp-off', 'Take the headlight out', 'Pull the headlight straight forwards until its slots leave the lower bolts and its tabs leave the lock carrier. Lay it on a soft cloth with the glass facing down.', [H], views.out, seq().remove(H, 4.6), { warnings: [warn('caution', 'The cover glass scratches easily, and so does the bumper paint.')], sources: head }),
@@ -67,7 +67,7 @@ function ctx(s: Side, t: HeadlightType) {
 type Ctx = ReturnType<typeof ctx>
 const common = (x: Ctx, id: string, base: string) => ({ id: `${id}-${x.s}`, group: 'lights' as const, system: 'lights' as const, headlight: [x.t], modules: x.gas ? ['xenon' as const] : undefined, notice: x.gas ? HV_NOTICE : NOTICE, initial: SHUT, bay: `front_${x.s}` as const, replacementParts: [], variantLabel: x.right ? 'Right' : 'Left', ...(x.right ? { variantOf: `${base}-l` } : {}) })
 const both = (f: (s: Side, t: HeadlightType) => RepairProcedure, types: HeadlightType[] = HEADLIGHT_TYPES) => types.flatMap((t) => (['l', 'r'] as const).map((s) => f(s, t)))
-const TOOLS = ['t30_ratchet', 't30_long', 'tape', 'torque']
+const TOOLS = ['t30_ratchet', 't30_long', 'masking_tape', 'torque']
 
 // ---------------------------------------------------------------- bulbs
 function bulbs(s: Side, t: HeadlightType): RepairProcedure {
